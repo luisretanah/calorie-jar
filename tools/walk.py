@@ -1,0 +1,139 @@
+#!/usr/bin/env python3
+"""Walks through the app the way a person uses it, and checks what must hold.
+   python3 -m http.server 8794 --bind 127.0.0.1   (in this folder), then   python3 tools/walk.py [webkit]
+   It runs its parts side by side; one part alone:   python3 tools/walk.py chromium evening
+   Needs Playwright on the computer that tests. Nothing here is shipped to the phone."""
+import base64, subprocess, sys, tempfile, os, datetime
+from playwright.sync_api import sync_playwright
+U, KIND = 'http://127.0.0.1:8794/', (sys.argv[1] if len(sys.argv) > 1 else 'chromium')
+PARTS = ['day', 'evening', 'narrow', 'wide'] + (['offline'] if KIND == 'chromium' else [])
+if len(sys.argv) < 3:
+    runs = [subprocess.Popen([sys.executable, __file__, KIND, x], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True) for x in PARTS]; code = 0
+    for x, r in zip(PARTS, runs): out = r.communicate()[0]; print(f'== {x}\n{out}'); code |= r.returncode
+    sys.exit(code)
+PART = sys.argv[2]
+done, bad, errors, outside = 0, [], [], set()
+
+def ok(name, cond, more=''):
+    global done
+    done += 1
+    if not cond: bad.append(name)
+    print(('  ok   ' if cond else '  FAIL ') + name + (f'  [{more}]' if more != '' and not cond else ''))
+
+def fresh(b, when='2026-03-10T08:05:00', w=390, h=844, start=True, **kw):
+    kw.setdefault('service_workers', 'block')
+    c = b.new_context(viewport={'width': w, 'height': h}, accept_downloads=True, has_touch=True, timezone_id='Europe/Berlin', **kw); c.set_default_timeout(5000); p = c.new_page()
+    p.on('pageerror', lambda e: errors.append(str(e))); p.on('console', lambda m: errors.append(m.text) if m.type == 'error' else None)
+    p.on('request', lambda r: outside.add(r.url) if not r.url.startswith((U, 'blob:', 'data:')) else None)
+    if when: p.clock.install(time=datetime.datetime.fromisoformat(when + '+01:00'))
+    p.goto(U); p.wait_for_selector('h1')
+    if start: p.fill('#wk', '1600'); p.fill('#wp', '90'); p.click('form .main'); p.wait_for_selector('.today')
+    return c, p
+left = lambda p: int(p.inner_text('.hero .vh').split(' calories')[0].replace(',', ''))
+def until(p, js):
+    for _ in range(100):
+        if p.evaluate(js): return True
+        p.wait_for_timeout(50)
+    return False
+def put(p, words): p.fill('#what', words); p.wait_for_timeout(460); p.click('.results .main'); p.wait_for_selector('.today')  # a person types slower than this
+used = lambda p, i: int(p.locator('.pour b').nth(i).inner_text().replace(',', ''))
+shot = os.path.join(tempfile.gettempdir(), 'carafe-photo.png')
+open(shot, 'wb').write(base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAYAAACNMs+9AAAAFUlEQVR42mP8z8BQz0AEYBxVSF+FABJADveWkH6oAAAAAElFTkSuQmCC'))
+
+with sync_playwright() as pw:
+    b = getattr(pw, KIND).launch()
+    if PART == 'day':
+        print('First time')
+        c, p = fresh(b, start=False, user_agent='Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1')
+        ok('in iPhone Safari the home screen comes first', 'home screen first' in p.inner_text('h1') and p.locator('#wk').count() == 0); c.close()
+        c, p = fresh(b, start=False)
+        ok('no numbers are filled in', p.input_value('#wk') == '' and p.input_value('#wp') == '')
+        p.fill('#wk', '900'); p.fill('#wp', '90'); p.click('form .main'); ok('below the floor it says so and does not start', 'doctor' in p.inner_text('.note') and p.locator('.today').count() == 0)
+        p.fill('#wk', '1600'); p.click('form .main'); p.wait_for_selector('.today')
+        ok('a day with nothing in it is a full carafe', left(p) == 1600 and 'undefined' not in p.inner_text('body') and 'NaN' not in p.inner_text('body'))
+
+        print('Breakfast in three moves')
+        p.click('.pour.now'); p.wait_for_selector('.meal'); ok('the current meal is breakfast', p.inner_text('h1') == 'Breakfast')
+        p.fill('#what', 'two eggs, toast with butter and a coffee with milk'); ok('four foods are read', p.locator('.results .row').count() == 4)
+        p.reload(); p.wait_for_selector('#what'); ok('a refresh keeps the place and the words', p.input_value('#what').startswith('two eggs') and p.locator('.results .row').count() == 4)
+        want = int(p.inner_text('.results .main b').replace(',', '')); p.dblclick('.results .main'); p.wait_for_selector('.today')
+        ok('a double tap adds once', used(p, 0) == want and left(p) == 1600 - want, used(p, 0))
+        p.click('.pour >> nth=0'); p.wait_for_selector('.have'); n = p.locator('.have .row').count(); p.dblclick('.quick .q >> nth=0'); p.wait_for_timeout(100); ok('a double tap on a quick pick adds once', p.locator('.have .row').count() == n + 1)
+        p.click('.undo'); ok('undo takes it back', p.locator('.have .row').count() == n); p.wait_for_timeout(460); p.click('.quick .q >> nth=0'); p.click('.quick .q >> nth=3'); p.wait_for_timeout(60); ok('two quick taps on two things add both', p.locator('.have .row').count() == n + 2); p.evaluate('n => { const s = JSON.parse(localStorage["carafe.v1"]); s.days["2026-03-10"].b.length = n; localStorage["carafe.v1"] = JSON.stringify(s); }', n); p.reload(); p.wait_for_selector('.have')
+        p.click('.have .line >> nth=1'); p.wait_for_selector('.entry'); p.click('.chips.big >> text="2"'); two = int(p.inner_text('.huge').split('\n')[0]); p.click('.chips.big >> text="1"'); one = int(p.inner_text('.huge').split('\n')[0])
+        ok('an amount can be changed later', abs(two - 2 * one) <= 1, (one, two)); p.click('text=Take it out'); p.wait_for_selector('.have'); ok('and taken out', p.locator('.have .row').count() == n - 1); p.click('.undo'); ok('and put back', p.locator('.have .row').count() == n)
+
+        print('A dinner out')
+        p.goto(U + '#/'); p.click('.pour >> nth=2'); p.click('text=Ate out? Guess'); p.dblclick('text=Big >> nth=0'); p.wait_for_selector('.today'); ok('one tap on a size is enough', used(p, 2) == 850)
+        p.click('.pour >> nth=2'); p.click('.have .line'); p.wait_for_selector('.entry'); ok('a guess says it is a guess', 'guess' in p.inner_text('.head').lower(), p.inner_text('.head'))
+
+        print('A word it does not know')
+        p.goto(U + '#/'); p.click('.pour >> nth=3'); p.fill('#what', 'a banana, some flurbish'); ok('it says so', 'flurbish' in p.inner_text('.row.lost')); p.click('.results .main'); p.wait_for_timeout(150)
+        ok('the known food is added and the unknown one stays', p.input_value('#what') == 'flurbish' or 'flurbish' in p.input_value('#what'), p.input_value('#what'))
+        p.click('text=Copy it from the packet'); ok('the name comes along', 'flurbish' in p.input_value('#pn')); p.fill('#pn', 'Flurbish'); p.click('text=Keep it and add it'); ok('empty fields are refused kindly', 'should be' in p.inner_text('#toast'))
+        p.fill('#pk', '250,5'); p.fill('#pp', '10'); p.fill('#pg', '40'); ok('it shows the sum before adding', '100' in p.inner_text('.guide')); p.click('text=Keep it and add it'); p.wait_for_selector('.today')
+        p.click('.pour >> nth=3'); p.fill('#what', 'flurbish'); ok('next time it knows it', p.inner_text('.results .k') == '100' and p.locator('.row.lost').count() == 0); p.fill('#what', '')
+
+        print('A photo for later')
+        p.goto(U + '#/'); p.click('.pour >> nth=1'); p.set_input_files('input[type=file]', shot); p.wait_for_selector('.waiting'); ok('the day says a photo is waiting', 'lunch' in p.inner_text('.waiting')); p.click('.waiting'); ok('the photo is there', until(p, "!!document.querySelector('.photo img') && document.querySelector('.photo img').naturalWidth > 0"))
+        p.reload(); ok('also after a restart', until(p, "!!document.querySelector('.photo img') && document.querySelector('.photo img').naturalWidth > 0"))
+        put(p, 'chicken with rice'); ok('writing it down clears the photo', p.locator('.waiting').count() == 0 and used(p, 1) > 200)
+        p.reload(); p.wait_for_timeout(300); ok('and its picture is deleted', p.evaluate("new Promise(k => { const r = indexedDB.open('carafe', 1); r.onsuccess = () => { const q = r.result.transaction('photos').objectStore('photos').getAllKeys(); q.onsuccess = () => k(q.result.length); }; })") == 0)
+
+        print('A recipe')
+        p.goto(U + '#/recipes/d'); ok('recipes for dinner', p.locator('.card').count() >= 9); p.click('.card >> nth=0'); k = int(p.locator('.facts b').nth(0).inner_text()); p.click('[aria-label="More of it"]'); ok('one and a half portions', abs(int(p.locator('.facts b').nth(0).inner_text()) - k * 1.5) <= 1); p.click('[aria-label="Less of it"]')
+        g = p.locator('.ing li').nth(0).inner_text(); p.click('text=For 2'); ok('cooking for two doubles the shopping, not the portion', p.locator('.ing li').nth(0).inner_text() != g and int(p.locator('.facts b').nth(0).inner_text()) == k)
+        was = p.evaluate("Core.dayTotals(JSON.parse(localStorage['carafe.v1']).days['2026-03-10'], JSON.parse(localStorage['carafe.v1']).set).used"); p.click('text=I ate this'); p.wait_for_selector('.today'); ok('one tap writes it down', 1600 - was - k == (left(p) if 'left' in p.inner_text('.hero .vh') else -left(p)))
+        ok('over the day stays calm', 'over' in p.inner_text('.hero .vh') and not any(w in p.inner_text('.guide').lower() for w in ('bad', 'fail', 'exceed', 'too much')), p.inner_text('.guide')); print('       ', p.inner_text('.guide'))
+
+        print('A copy goes out and comes back')
+        p.goto(U + '#/weeks'); keep = p.evaluate("JSON.parse(localStorage['carafe.v1']).days")
+        with p.expect_download() as d: p.click('text=Keep a copy of everything')
+        f = os.path.join(tempfile.gettempdir(), 'carafe-copy.txt'); d.value.save_as(f); ok('the copy can be read by a person', 'Banana' in open(f, encoding='utf8').read())
+        p.goto(U + '#/about'); p.click('text=Erase everything'); ok('erasing asks once more', p.evaluate("!!localStorage['carafe.v1']")); p.click('text=Yes, erase'); p.wait_for_selector('#wk'); ok('then nothing is left', p.evaluate("Object.keys(localStorage).filter(k => k.startsWith('carafe') && JSON.parse(localStorage[k]).set).length") == 0)
+        with p.expect_file_chooser() as fc: p.click('text=I have a copy')
+        fc.value.set_files(shot); p.wait_for_timeout(200); ok('a wrong file changes nothing', 'nothing was changed' in p.inner_text('#toast') and p.locator('#wk').count() == 1)
+        with p.expect_file_chooser() as fc: p.click('text=I have a copy')
+        fc.value.set_files(f); p.wait_for_selector('.today'); ok('the copy brings every day back', p.evaluate("JSON.parse(localStorage['carafe.v1']).days") == keep and keep['2026-03-10'])
+        print('When the phone is full'); p.evaluate("Storage.prototype.setItem = () => { throw new Error('full'); }; 0"); p.click('.pour >> nth=3'); p.click('.quick .q >> nth=0'); ok('it says that nothing was saved', 'could not save' in p.inner_text('#toast'), p.inner_text('#toast')); c.close()
+
+
+    if PART == 'evening':
+        print('A day remembered at 10 in the evening, and a snack after midnight')
+        c, p = fresh(b, '2026-03-10T22:05:00'); ok('at 10 pm the day is still open', left(p) == 1600 and p.locator('.pour.now').count() == 1); print('       ', p.inner_text('.guide'))
+        for i, t in enumerate(['porridge and a banana', 'lentil soup, two slices of bread', 'salmon with potatoes and broccoli']):
+            p.click(f'.pour >> nth={i}'); put(p, t)
+        ok('a whole day in three sentences', left(p) < 700 and all(used(p, i) > 150 for i in range(3)), left(p)); d1 = left(p)
+        p.clock.set_system_time(datetime.datetime.fromisoformat('2026-03-11T01:30:00+01:00')); p.reload(); p.wait_for_selector('.today'); ok('half past one still belongs to the evening', left(p) == d1)
+        p.clock.set_system_time(datetime.datetime.fromisoformat('2026-03-11T08:00:00+01:00')); p.reload(); p.wait_for_selector('.today'); ok('the morning starts full', left(p) == 1600)
+        p.click('[aria-label="The day before"]'); p.wait_for_timeout(50); ok('yesterday can still be filled in', left(p) == d1 and 'Yesterday' in p.inner_text('h1')); p.click('.pour >> nth=3'); p.click('.quick .q >> nth=0'); p.click('.back'); ok('and it counts for yesterday', left(p) < d1); p.goto(U + '#/'); p.wait_for_timeout(50); ok('not for today', left(p) == 1600)
+        p.click('.pour.now'); ok('the next breakfast offers the last one', 'The same as' in p.inner_text('.same')); p.click('.same'); p.wait_for_selector('.today'); ok('in one tap', used(p, 0) > 150)
+        c.close()
+
+    if PART in ('narrow', 'wide'):
+        print('Every screen at every width')
+        c, p = fresh(b, '2026-03-11T08:00:00')
+        for d, m, x in (('2026-03-10', 'b', 'porridge and a banana'), ('2026-03-10', 'd', 'salmon with potatoes and broccoli'), ('2026-03-11', 'b', 'two eggs, toast with butter')): p.goto(U + f'#/meal/{d}/{m}'); put(p, x)
+        day = '2026-03-11'; paths = ['', f'day/2026-03-10', f'meal/{day}/b', f'meal/{day}/d', f'guess/{day}/d', f'guess/{day}/s', f'packet/{day}/s', 'recipes/b', 'recipes/s', 'weeks', 'numbers', 'about', 'nonsense/x/y', 'meal/2099-01-01/q', 'recipe/none'] + ['recipe/' + r for r in p.evaluate("fetch('recipes.json').then(r => r.json()).then(r => r.map(x => x.id))")]
+        look = '''() => { const o = []; if (document.documentElement.scrollWidth > innerWidth) o.push('sideways ' + document.documentElement.scrollWidth);
+          for (const e of document.querySelectorAll('#view *, #tabs *')) { if (e.closest('svg') || e.closest('.vh')) continue; const r = e.getBoundingClientRect(); if (!r.width) continue; if (r.right > innerWidth + 1 || r.left < -1) o.push('outside ' + e.className + ' ' + e.textContent.slice(0, 30));
+            if (e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline' && e.clientWidth && (getComputedStyle(e).overflowX !== 'visible' || [...e.childNodes].some(n => n.nodeType === 3 && n.data.trim()))) o.push('clipped ' + e.className + ' ' + e.textContent.slice(0, 30));
+            if (e.matches('button, a, label') && !e.matches('label[for], .bars a, p a') && (r.height < 43.5 || r.width < (e.matches('.wd') ? 40 : 43.5))) o.push('small ' + e.className + ' ' + Math.round(r.width) + 'x' + Math.round(r.height) + ' ' + e.textContent.slice(0, 20)); }
+          if (/undefined|NaN|\\[object/.test(document.body.innerText)) o.push('broken text'); return [...new Set(o)]; }'''
+        for w, h in ((320, 568), (375, 667)) if PART == 'narrow' else ((390, 844), (430, 932), (768, 1024)):
+            p.set_viewport_size({'width': w, 'height': h}); found = []
+            for x in paths:
+                p.goto(U + '#/' + x); p.wait_for_timeout(25); found += [x + ': ' + q for q in p.evaluate(look)]
+            ok(f'{w} wide: nothing cut off, sideways, or too small to tap', not found, found[:6])
+        for w, h in ((375, 667), (390, 664), (390, 844)):
+            p.set_viewport_size({'width': w, 'height': h}); p.goto(U + '#/'); p.wait_for_timeout(80); r = p.evaluate("[document.querySelector('.glasses').getBoundingClientRect().bottom, document.querySelector('.protein').getBoundingClientRect().bottom, document.querySelector('#tabs').getBoundingClientRect().top]"); ok(f'{w}x{h}: the whole day fits on one screen', r[1] <= r[2] + 1, r)
+        c.close()
+
+    if PART == 'offline':
+        print('Without internet')
+        c, p = fresh(b, None, service_workers='allow'); until(p, "!!navigator.serviceWorker.controller"); p.wait_for_timeout(1200); p.reload(); p.wait_for_selector('.today'); c.set_offline(True); p.reload(); p.wait_for_selector('.today')
+        p.click('.pour.now'); p.fill('#what', 'pad thai'); p.wait_for_timeout(400); ok('it opens, reads, and adds offline', p.locator('.results .k').count() == 1); p.goto(U + '#/recipes/l'); ok('recipes too', p.locator('.card').count() > 7); c.close()
+        errors[:] = [e for e in errors if 'ERR_INTERNET' not in e]
+    b.close()
+print('Around it'); ok('no error on any screen', not errors, errors[:4]); ok('nothing was asked of any other address', not outside, outside)
+print(f'\n{done - len(bad)} of {done} hold' + (': ' + '; '.join(bad) if bad else '')); sys.exit(bool(bad))

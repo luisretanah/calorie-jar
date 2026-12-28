@@ -1,0 +1,1587 @@
+{
+"bB101000": {
+"name": "Wholemeal bread",
+"kcal": 210.0,
+"protein": 7.16
+},
+"bB271000": {
+"name": "Rye-wheat bread (> 50 % and < 90 % rye)",
+"kcal": 218.0,
+"protein": 7.38
+},
+"bB311000": {
+"name": "White bread/wheat bread",
+"kcal": 272.0,
+"protein": 8.69
+},
+"bB401000": {
+"name": "Wholemeal roll",
+"kcal": 282.0,
+"protein": 9.9
+},
+"bB511000": {
+"name": "Wheat roll",
+"kcal": 280.0,
+"protein": 10.09
+},
+"bB6A2000": {
+"name": "Rye crispbread",
+"kcal": 334.0,
+"protein": 9.4
+},
+"bB723000": {
+"name": "Pretzel salted",
+"kcal": 282.0,
+"protein": 9.132
+},
+"bC133000": {
+"name": "Oat flakes",
+"kcal": 348.0,
+"protein": 13.22
+},
+"bC214100": {
+"name": "Wheat flour, Type 405",
+"kcal": 348.0,
+"protein": 10.46
+},
+"bC346000": {
+"name": "Maize semolina",
+"kcal": 330.0,
+"protein": 8.663
+},
+"bC352000": {
+"name": "White rice raw",
+"kcal": 351.0,
+"protein": 7.931
+},
+"bC352032": {
+"name": "White rice boiled",
+"kcal": 117.0,
+"protein": 3.3
+},
+"bC526000": {
+"name": "Polenta (Maize semolina prepared with water, fat and salt) boiled",
+"kcal": 114.0,
+"protein": 1.705
+},
+"bC538000": {
+"name": "Muesli mix with dried fruit, sweetened",
+"kcal": 335.0,
+"protein": 9.3
+},
+"bD064000": {
+"name": "Salted pretzels/pretzel sticks (snack)",
+"kcal": 389.0,
+"protein": 11.54
+},
+"bD181300": {
+"name": "Covered apple sheet cake (shortcrust pastry)",
+"kcal": 219.0,
+"protein": 3.7
+},
+"bD310300": {
+"name": "Cheese cream torte (sponge cake)",
+"kcal": 222.0,
+"protein": 7.2
+},
+"bD440300": {
+"name": "Sand cake",
+"kcal": 447.0,
+"protein": 5.43
+},
+"bD463100": {
+"name": "Dresden stollen (yeast dough) with alcohol",
+"kcal": 388.0,
+"protein": 6.3
+},
+"bD480200": {
+"name": "Cheesecake (shortcrust pastry)",
+"kcal": 261.0,
+"protein": 8.4
+},
+"bD4A6100": {
+"name": "Braided yeast bread with sultanas",
+"kcal": 349.0,
+"protein": 8.9
+},
+"bD650500": {
+"name": "Gingerbread on baking wafers",
+"kcal": 386.0,
+"protein": 11.24
+},
+"bD734600": {
+"name": "Butter biscuits (shortcrust pastry)",
+"kcal": 496.0,
+"protein": 6.82
+},
+"bD741600": {
+"name": "Doughnut (yeast dough) deep-fried",
+"kcal": 336.0,
+"protein": 7.3
+},
+"bE111100": {
+"name": "Chicken egg raw",
+"kcal": 135.0,
+"protein": 13.175
+},
+"bE401000": {
+"name": "Pasta egg-free, raw",
+"kcal": 346.0,
+"protein": 12.4
+},
+"bE401032": {
+"name": "Pasta egg-free, boiled",
+"kcal": 146.0,
+"protein": 5.4
+},
+"bE530000": {
+"name": "Wholemeal egg pasta raw",
+"kcal": 353.0,
+"protein": 14.11
+},
+"bF092100": {
+"name": "Berry mix with sour cherries, unsweetened, raw",
+"kcal": 50.0,
+"protein": 1.1
+},
+"bF110100": {
+"name": "Apple raw",
+"kcal": 58.0,
+"protein": 0.424
+},
+"bF130100": {
+"name": "Pear raw",
+"kcal": 58.0,
+"protein": 0.3
+},
+"bF203100": {
+"name": "Peach raw",
+"kcal": 39.0,
+"protein": 0.7
+},
+"bF211100": {
+"name": "Sweet cherry raw",
+"kcal": 70.0,
+"protein": 0.9
+},
+"bF220100": {
+"name": "Plum raw",
+"kcal": 48.0,
+"protein": 0.3
+},
+"bF301100": {
+"name": "Strawberry raw",
+"kcal": 38.0,
+"protein": 0.82
+},
+"bF302100": {
+"name": "Raspberry raw",
+"kcal": 43.0,
+"protein": 1.0
+},
+"bF304100": {
+"name": "Blueberry raw",
+"kcal": 61.0,
+"protein": 0.5
+},
+"bF310100": {
+"name": "Grape raw",
+"kcal": 61.0,
+"protein": 0.75
+},
+"bF501100": {
+"name": "Pineapple raw",
+"kcal": 46.0,
+"protein": 0.5
+},
+"bF503100": {
+"name": "Banana raw",
+"kcal": 79.0,
+"protein": 1.319
+},
+"bF504400": {
+"name": "Date dried",
+"kcal": 356.0,
+"protein": 2.64
+},
+"bF514100": {
+"name": "Kiwi fruit raw",
+"kcal": 61.0,
+"protein": 0.9
+},
+"bF516100": {
+"name": "Mango raw",
+"kcal": 60.0,
+"protein": 0.7
+},
+"bF533100": {
+"name": "Honeydew melon raw",
+"kcal": 46.0,
+"protein": 0.505
+},
+"bF535100": {
+"name": "Watermelon raw",
+"kcal": 35.0,
+"protein": 0.6
+},
+"bF601600": {
+"name": "Lemon juice",
+"kcal": 30.0,
+"protein": 0.63
+},
+"bF603100": {
+"name": "Orange raw",
+"kcal": 49.0,
+"protein": 1.0
+},
+"bF606100": {
+"name": "Mandarin raw",
+"kcal": 53.0,
+"protein": 1.0
+},
+"bF840100": {
+"name": "Raisin/sultana (grape dried)",
+"kcal": 288.0,
+"protein": 2.7
+},
+"bG103100": {
+"name": "Iceberg lettuce raw",
+"kcal": 15.0,
+"protein": 0.8
+},
+"bG211100": {
+"name": "Spinach raw",
+"kcal": 18.0,
+"protein": 2.067
+},
+"bG250100": {
+"name": "Parsley leaf raw",
+"kcal": 33.0,
+"protein": 4.088
+},
+"bG311132": {
+"name": "Cauliflower boiled",
+"kcal": 37.0,
+"protein": 1.9
+},
+"bG312100": {
+"name": "Broccoli raw",
+"kcal": 35.0,
+"protein": 3.622
+},
+"bG312132": {
+"name": "Broccoli boiled",
+"kcal": 33.0,
+"protein": 3.3
+},
+"bG342100": {
+"name": "White cabbage raw",
+"kcal": 32.0,
+"protein": 1.382
+},
+"bG345032": {
+"name": "Sauerkraut drained, boiled",
+"kcal": 18.0,
+"protein": 1.066
+},
+"bG450132": {
+"name": "Asparagus boiled",
+"kcal": 16.0,
+"protein": 1.7
+},
+"bG470100": {
+"name": "Leek raw",
+"kcal": 36.0,
+"protein": 2.14
+},
+"bG480100": {
+"name": "Onion raw",
+"kcal": 34.0,
+"protein": 1.156
+},
+"bG490100": {
+"name": "Garlic raw",
+"kcal": 97.0,
+"protein": 6.05
+},
+"bG510100": {
+"name": "Aubergine raw",
+"kcal": 19.0,
+"protein": 0.57
+},
+"bG520100": {
+"name": "Cucumber raw",
+"kcal": 16.0,
+"protein": 1.062
+},
+"bG520802": {
+"name": "Cucumber/gherkin pickled, drained",
+"kcal": 33.0,
+"protein": 0.9
+},
+"bG543100": {
+"name": "Sweet pepper red, raw",
+"kcal": 36.0,
+"protein": 1.025
+},
+"bG560900": {
+"name": "Tomato canned",
+"kcal": 19.0,
+"protein": 1.15
+},
+"bG561100": {
+"name": "Tomato raw",
+"kcal": 22.0,
+"protein": 0.95
+},
+"bG570902": {
+"name": "Sweetcorn canned, drained",
+"kcal": 79.0,
+"protein": 2.71
+},
+"bG582100": {
+"name": "Courgette raw",
+"kcal": 22.0,
+"protein": 1.3
+},
+"bG620100": {
+"name": "Carrot raw",
+"kcal": 40.0,
+"protein": 0.84
+},
+"bG660100": {
+"name": "Celeriac raw",
+"kcal": 30.0,
+"protein": 1.55
+},
+"bG760132": {
+"name": "Pea green, boiled",
+"kcal": 87.0,
+"protein": 5.6
+},
+"bH110600": {
+"name": "Peanut roasted",
+"kcal": 620.0,
+"protein": 29.0
+},
+"bH120100": {
+"name": "Walnut",
+"kcal": 721.0,
+"protein": 16.07
+},
+"bH170100": {
+"name": "Cashew nut",
+"kcal": 618.0,
+"protein": 21.01
+},
+"bH210100": {
+"name": "Sweet almond",
+"kcal": 544.0,
+"protein": 22.333
+},
+"bH430100": {
+"name": "Sunflower seed",
+"kcal": 564.0,
+"protein": 26.11
+},
+"bH730000": {
+"name": "Lentil red mature",
+"kcal": 334.0,
+"protein": 25.6
+},
+"bH730132": {
+"name": "Lentil mature, boiled",
+"kcal": 119.0,
+"protein": 9.083
+},
+"bH861000": {
+"name": "Tofu",
+"kcal": 115.0,
+"protein": 15.51
+},
+"bK110100": {
+"name": "Potatoe peeled, raw",
+"kcal": 83.0,
+"protein": 1.94
+},
+"bK110132": {
+"name": "Potatoe peeled, boiled",
+"kcal": 76.0,
+"protein": 2.0
+},
+"bK701100": {
+"name": "Button mushroom raw",
+"kcal": 28.0,
+"protein": 3.66
+},
+"bM012200": {
+"name": "Feta min. 45 % fat in dry matter",
+"kcal": 284.0,
+"protein": 15.68
+},
+"bM032100": {
+"name": "Mozzarella min. 45 % fat in dry matter",
+"kcal": 259.0,
+"protein": 17.12
+},
+"bM0A1000": {
+"name": "Mozzarella min. 20 % fat in dry matter",
+"kcal": 158.0,
+"protein": 19.912
+},
+"bM113200": {
+"name": "Milk low-fat, 1.5 % fat, ultra-heated",
+"kcal": 44.0,
+"protein": 3.16
+},
+"bM141200": {
+"name": "Yogurt low-fat, min. 1.5 % to max. 1.8 % fat",
+"kcal": 62.0,
+"protein": 5.035
+},
+"bM141300": {
+"name": "Yogurt mild, min. 3.5 % fat",
+"kcal": 67.0,
+"protein": 3.98
+},
+"bM172500": {
+"name": "Sour cream min. 10 % fat",
+"kcal": 119.0,
+"protein": 3.1
+},
+"bM2R8300": {
+"name": "Yogurt min. 3.5 % fat, with vanilla preparation, sweetened",
+"kcal": 94.0,
+"protein": 3.51
+},
+"bM306400": {
+"name": "Parmesan cheese min. 30 % fat in dry matter",
+"kcal": 391.0,
+"protein": 35.6
+},
+"bM402400": {
+"name": "Gouda cheese min. 30 % fat in dry matter",
+"kcal": 266.0,
+"protein": 29.587
+},
+"bM402600": {
+"name": "Gouda cheese 48 % fat in dry matter",
+"kcal": 379.0,
+"protein": 22.47
+},
+"bM524500": {
+"name": "Halloumi cheese",
+"kcal": 315.0,
+"protein": 21.46
+},
+"bM602600": {
+"name": "Camembert cheese min. 45 % fat in dry matter",
+"kcal": 257.0,
+"protein": 19.58
+},
+"bM710100": {
+"name": "Skyr Icelandic style strained yogurt < 10 % fat in dry matter",
+"kcal": 64.0,
+"protein": 10.35
+},
+"bM711100": {
+"name": "Cottage cheese < 10 % fat in dry matter",
+"kcal": 73.0,
+"protein": 11.8
+},
+"bM713100": {
+"name": "Quark < 10 % fat in dry matter",
+"kcal": 66.0,
+"protein": 11.85
+},
+"bM713500": {
+"name": "Quark 40 % fat in dry matter",
+"kcal": 159.0,
+"protein": 10.874
+},
+"bM837500": {
+"name": "Quark preparation min. 40 % fat in dry matter, with herbs",
+"kcal": 137.0,
+"protein": 8.53
+},
+"bP151110": {
+"name": "Wheat beer alcohol-free",
+"kcal": 22.0,
+"protein": 0.484
+},
+"bP281000": {
+"name": "Mulled wine",
+"kcal": 96.0,
+"protein": 0.242
+},
+"bP2A6000": {
+"name": "Quality sparkling wine dry",
+"kcal": 75.0,
+"protein": 0.0
+},
+"bQ120000": {
+"name": "Olive oil",
+"kcal": 899.0,
+"protein": 0.0
+},
+"bQ400000": {
+"name": "Margarine full-fat, fortified with vitamins",
+"kcal": 718.0,
+"protein": 0.11
+},
+"bQ630000": {
+"name": "Sweet cream butter",
+"kcal": 747.0,
+"protein": 0.59
+},
+"bR124000": {
+"name": "Herb vinegar",
+"kcal": 27.0,
+"protein": 0.0
+},
+"bR160000": {
+"name": "Tomato paste",
+"kcal": 81.0,
+"protein": 3.4
+},
+"bR211200": {
+"name": "Ginger root raw",
+"kcal": 48.0,
+"protein": 1.92
+},
+"bS361000": {
+"name": "Gum drops with fruit essence",
+"kcal": 312.0,
+"protein": 4.8
+},
+"bS530000": {
+"name": "Milk chocolate",
+"kcal": 532.0,
+"protein": 6.83
+},
+"bS570000": {
+"name": "Dark chocolate",
+"kcal": 563.0,
+"protein": 9.1
+},
+"bS581500": {
+"name": "Milk chocolate bar filled with crispy waffle",
+"kcal": 457.0,
+"protein": 6.39
+},
+"bS610000": {
+"name": "Pralines",
+"kcal": 555.0,
+"protein": 6.34
+},
+"bS711000": {
+"name": "Cocoa powder lightly deoiled",
+"kcal": 365.0,
+"protein": 22.61
+},
+"bT121132": {
+"name": "Tuna poached",
+"kcal": 134.0,
+"protein": 21.0
+},
+"bT121702": {
+"name": "Tuna in oil, canned, drained",
+"kcal": 207.0,
+"protein": 28.262
+},
+"bT204100": {
+"name": "Cod raw",
+"kcal": 79.0,
+"protein": 17.8
+},
+"bT410100": {
+"name": "Salmon raw",
+"kcal": 180.0,
+"protein": 19.9
+},
+"bT410600": {
+"name": "Salmon smoked",
+"kcal": 170.0,
+"protein": 21.25
+},
+"bT753100": {
+"name": "Common shrimp raw",
+"kcal": 87.0,
+"protein": 18.6
+},
+"bU013172": {
+"name": "Beef patty, grilled",
+"kcal": 246.0,
+"protein": 20.12
+},
+"bV416100": {
+"name": "Chicken breast fillet, raw",
+"kcal": 109.0,
+"protein": 23.25
+},
+"bV486100": {
+"name": "Turkey breast, without skin, raw",
+"kcal": 105.0,
+"protein": 24.1
+},
+"bV486172": {
+"name": "Turkey breast, without skin, grilled",
+"kcal": 139.0,
+"protein": 31.711
+},
+"bW140000": {
+"name": "Salami",
+"kcal": 374.0,
+"protein": 23.54
+},
+"bW234000": {
+"name": "Bologna",
+"kcal": 306.0,
+"protein": 12.11
+},
+"bW256100": {
+"name": "Leberkaese sausage",
+"kcal": 295.0,
+"protein": 11.8
+},
+"bW327000": {
+"name": "Liver sausage simple",
+"kcal": 236.0,
+"protein": 17.59
+},
+"bW424000": {
+"name": "Pork ham, cooked cured",
+"kcal": 130.0,
+"protein": 22.5
+},
+"bW441000": {
+"name": "Parma ham",
+"kcal": 307.0,
+"protein": 26.72
+},
+"bW561000": {
+"name": "Turkey breast cold cuts, cooked cured, smoked",
+"kcal": 107.0,
+"protein": 23.02
+},
+"bX1A2020": {
+"name": "Potato salad with mayonnaise",
+"kcal": 154.0,
+"protein": 1.6
+},
+"bX201400": {
+"name": "Mixed salad with vinegar marinade",
+"kcal": 115.0,
+"protein": 1.2
+},
+"bX203850": {
+"name": "Greek salad",
+"kcal": 107.0,
+"protein": 3.77
+},
+"bX416243": {
+"name": "Vegetable stock",
+"kcal": 4.0,
+"protein": 0.32
+},
+"bX444343": {
+"name": "Tomato soup thickened",
+"kcal": 44.0,
+"protein": 0.49
+},
+"bX445863": {
+"name": "Cream of pumpkin soup",
+"kcal": 69.0,
+"protein": 0.95
+},
+"bX462123": {
+"name": "Vegetable soup thickened",
+"kcal": 42.0,
+"protein": 1.2
+},
+"bX462313": {
+"name": "Lentil stew with bacon",
+"kcal": 147.0,
+"protein": 8.52
+},
+"bX462513": {
+"name": "Lentil soup with vegetables",
+"kcal": 82.0,
+"protein": 4.53
+},
+"bX469743": {
+"name": "Chilli con carne simple",
+"kcal": 179.0,
+"protein": 11.7
+},
+"bX476512": {
+"name": "Tsatsiki",
+"kcal": 81.0,
+"protein": 2.4
+},
+"bX518233": {
+"name": "Vegetable mix fried",
+"kcal": 59.0,
+"protein": 2.2
+},
+"bX518543": {
+"name": "Ratatouille",
+"kcal": 58.0,
+"protein": 1.2
+},
+"bX5A8000": {
+"name": "Green beans boiled",
+"kcal": 28.0,
+"protein": 2.161
+},
+"bX634012": {
+"name": "Potato puree with milk 3.5 % fat",
+"kcal": 88.0,
+"protein": 2.35
+},
+"bX651012": {
+"name": "Potatoes boiled, peeled, fried",
+"kcal": 200.0,
+"protein": 2.88
+},
+"bX6A3020": {
+"name": "Moussaka (gratin with potatoes, aubergines, Bechamel and minced meat sauce)",
+"kcal": 157.0,
+"protein": 6.14
+},
+"bX703112": {
+"name": "Pasta egg-free, with pesto verde",
+"kcal": 222.0,
+"protein": 5.7
+},
+"bX711412": {
+"name": "Fresh egg pasta spaetzle with cheese",
+"kcal": 155.0,
+"protein": 8.0
+},
+"bX760112": {
+"name": "Minced meat-spinach-filled pasta squares, Swabian style, cooked",
+"kcal": 132.0,
+"protein": 10.4
+},
+"bX850123": {
+"name": "Risotto stewed with vegetable stock",
+"kcal": 153.0,
+"protein": 2.87
+},
+"bX912033": {
+"name": "Pizza margherita (with tomato sauce, mozzarella)",
+"kcal": 238.0,
+"protein": 7.77
+},
+"bX912133": {
+"name": "Pizza al funghi (with tomato sauce, button mushrooms, mozzarella)",
+"kcal": 202.0,
+"protein": 7.29
+},
+"bX916063": {
+"name": "Quiche lorraine",
+"kcal": 344.0,
+"protein": 11.81
+},
+"bX980112": {
+"name": "White bread dumplings",
+"kcal": 179.0,
+"protein": 7.49
+},
+"bX9A5020": {
+"name": "Pizza special (with tomato sauce, mozzarella, ham, salami)",
+"kcal": 247.0,
+"protein": 12.98
+},
+"bY021312": {
+"name": "Bratwurst fried",
+"kcal": 252.0,
+"protein": 12.59
+},
+"bY036122": {
+"name": "Meatballs fried",
+"kcal": 269.0,
+"protein": 18.65
+},
+"bY1A1000": {
+"name": "Beef goulash",
+"kcal": 124.0,
+"protein": 12.95
+},
+"bY231322": {
+"name": "Viennese schnitzel fried",
+"kcal": 192.0,
+"protein": 18.74
+},
+"bY599112": {
+"name": "Wrap filled with salad and fried chicken breast fillet",
+"kcal": 153.0,
+"protein": 12.18
+},
+"bY921062": {
+"name": "Doner kebab, flatbread filled with grilled veal and beef, salad and sauce",
+"kcal": 177.0,
+"protein": 11.2
+},
+"bY943032": {
+"name": "Curried bratwurst with curry ketchup",
+"kcal": 202.0,
+"protein": 8.77
+},
+"bY9A1050": {
+"name": "Falafel (small chickpea balls) deep-fried",
+"kcal": 193.0,
+"protein": 8.88
+},
+"f11111000": {
+"name": "Milk, whole",
+"kcal": 61.0,
+"protein": 3.27
+},
+"f11113000": {
+"name": "Milk, fat free (skim)",
+"kcal": 34.0,
+"protein": 3.43
+},
+"f11115400": {
+"name": "Kefir",
+"kcal": 52.0,
+"protein": 3.59
+},
+"f11320100": {
+"name": "Soy milk, unsweetened",
+"kcal": 38.0,
+"protein": 3.55
+},
+"f11350020": {
+"name": "Almond milk, unsweetened",
+"kcal": 15.0,
+"protein": 0.55
+},
+"f11360200": {
+"name": "Oat milk",
+"kcal": 45.0,
+"protein": 0.66
+},
+"f11411400": {
+"name": "Yogurt, Greek, whole milk, plain",
+"kcal": 94.0,
+"protein": 8.78
+},
+"f11512005": {
+"name": "Hot chocolate / cocoa, NFS",
+"kcal": 72.0,
+"protein": 1.82
+},
+"f11553100": {
+"name": "Fruit smoothie, NFS",
+"kcal": 66.0,
+"protein": 2.32
+},
+"f12130100": {
+"name": "Cream, heavy",
+"kcal": 343.0,
+"protein": 2.02
+},
+"f12140000": {
+"name": "Cream, whipped",
+"kcal": 346.0,
+"protein": 1.9
+},
+"f13110000": {
+"name": "Ice cream, NFS",
+"kcal": 221.0,
+"protein": 3.57
+},
+"f13120140": {
+"name": "Ice cream bar, chocolate",
+"kcal": 329.0,
+"protein": 4.41
+},
+"f13200110": {
+"name": "Pudding, chocolate, NFS",
+"kcal": 142.0,
+"protein": 2.09
+},
+"f13252600": {
+"name": "Tiramisu",
+"kcal": 353.0,
+"protein": 5.65
+},
+"f14104700": {
+"name": "Cheese, goat",
+"kcal": 364.0,
+"protein": 21.58
+},
+"f14201500": {
+"name": "Cheese, Ricotta",
+"kcal": 148.0,
+"protein": 9.6
+},
+"f14301010": {
+"name": "Cream cheese, regular, plain",
+"kcal": 343.0,
+"protein": 5.79
+},
+"f14303010": {
+"name": "Cream cheese, light",
+"kcal": 264.0,
+"protein": 9.09
+},
+"f21102150": {
+"name": "Beef, steak, sirloin, NS as to fat eaten",
+"kcal": 239.0,
+"protein": 27.14
+},
+"f21500100": {
+"name": "Beef, ground",
+"kcal": 261.0,
+"protein": 25.55
+},
+"f22101010": {
+"name": "Pork, chop, lean and fat eaten",
+"kcal": 195.0,
+"protein": 26.97
+},
+"f22400100": {
+"name": "Pork, roast",
+"kcal": 181.0,
+"protein": 26.63
+},
+"f22600100": {
+"name": "Bacon, NS as to type of meat, cooked",
+"kcal": 484.0,
+"protein": 37.41
+},
+"f23101000": {
+"name": "Lamb, chop",
+"kcal": 264.0,
+"protein": 27.36
+},
+"f24122131": {
+"name": "Chicken breast, baked, broiled, or roasted, skin not eaten, from raw",
+"kcal": 161.0,
+"protein": 30.22
+},
+"f24127202": {
+"name": "Chicken breast, fried, coated, prepared skinless, coating eaten, from raw",
+"kcal": 219.0,
+"protein": 24.56
+},
+"f24152230": {
+"name": "Chicken thigh, baked, broiled, or roasted, skin eaten, from raw",
+"kcal": 231.0,
+"protein": 23.12
+},
+"f24162200": {
+"name": "Chicken wing, rotisserie",
+"kcal": 257.0,
+"protein": 23.42
+},
+"f24198729": {
+"name": "Chicken nuggets, NFS",
+"kcal": 307.0,
+"protein": 15.92
+},
+"f26100270": {
+"name": "Fish, stick",
+"kcal": 277.0,
+"protein": 11.01
+},
+"f26109120": {
+"name": "Fish, cod, baked or broiled",
+"kcal": 126.0,
+"protein": 18.98
+},
+"f26137120": {
+"name": "Fish, salmon, baked or broiled",
+"kcal": 274.0,
+"protein": 25.4
+},
+"f26319130": {
+"name": "Shrimp, steamed or boiled",
+"kcal": 90.0,
+"protein": 17.19
+},
+"f27146150": {
+"name": "Chicken curry",
+"kcal": 107.0,
+"protein": 6.48
+},
+"f27315250": {
+"name": "Stuffed cabbage rolls with beef and rice",
+"kcal": 114.0,
+"protein": 8.3
+},
+"f27360090": {
+"name": "Paella, NFS",
+"kcal": 169.0,
+"protein": 9.53
+},
+"f27442120": {
+"name": "Chicken or turkey and vegetables excluding carrots, broccoli, and dark-green leafy; no potatoes, gravy",
+"kcal": 119.0,
+"protein": 7.16
+},
+"f27450100": {
+"name": "Tuna salad with egg",
+"kcal": 190.0,
+"protein": 10.28
+},
+"f27510155": {
+"name": "Cheeseburger, NFS",
+"kcal": 296.0,
+"protein": 17.87
+},
+"f27510521": {
+"name": "Hamburger, NFS",
+"kcal": 288.0,
+"protein": 17.51
+},
+"f27520220": {
+"name": "Ham sandwich on white, with cheese",
+"kcal": 213.0,
+"protein": 14.08
+},
+"f27540195": {
+"name": "Chicken fillet sandwich, grilled, on white bun",
+"kcal": 216.0,
+"protein": 21.82
+},
+"f27564000": {
+"name": "Hot dog sandwich, NFS, on white bun",
+"kcal": 296.0,
+"protein": 10.85
+},
+"f28520010": {
+"name": "Gravy, NFS",
+"kcal": 53.0,
+"protein": 3.75
+},
+"f31103010": {
+"name": "Egg, whole, boiled or poached",
+"kcal": 143.0,
+"protein": 12.4
+},
+"f31105005": {
+"name": "Egg, whole, fried, NS as to fat",
+"kcal": 185.0,
+"protein": 11.58
+},
+"f32130020": {
+"name": "Egg omelet or scrambled egg, made with butter",
+"kcal": 182.0,
+"protein": 11.61
+},
+"f32130120": {
+"name": "Egg omelet or scrambled egg, with cheese, made with butter",
+"kcal": 203.0,
+"protein": 12.69
+},
+"f41101180": {
+"name": "White beans, from canned, no added fat",
+"kcal": 168.0,
+"protein": 10.84
+},
+"f41102080": {
+"name": "Black beans, from canned, no added fat",
+"kcal": 134.0,
+"protein": 8.87
+},
+"f41106080": {
+"name": "Kidney beans, from canned, no added fat",
+"kcal": 135.0,
+"protein": 8.7
+},
+"f41205070": {
+"name": "Hummus, plain",
+"kcal": 243.0,
+"protein": 7.35
+},
+"f41302080": {
+"name": "Chickpeas, from canned, no added fat",
+"kcal": 146.0,
+"protein": 8.19
+},
+"f41420020": {
+"name": "Edamame, cooked",
+"kcal": 140.0,
+"protein": 11.54
+},
+"f41420300": {
+"name": "Soy sauce",
+"kcal": 53.0,
+"protein": 8.14
+},
+"f42110000": {
+"name": "Mixed nuts, NFS",
+"kcal": 610.0,
+"protein": 19.59
+},
+"f42200500": {
+"name": "Almond butter",
+"kcal": 641.0,
+"protein": 20.67
+},
+"f42202000": {
+"name": "Peanut butter",
+"kcal": 598.0,
+"protein": 22.21
+},
+"f42401010": {
+"name": "Coconut milk, used in cooking",
+"kcal": 230.0,
+"protein": 2.29
+},
+"f51101010": {
+"name": "Bread, white, toasted",
+"kcal": 293.0,
+"protein": 10.36
+},
+"f51109100": {
+"name": "Bread, pita",
+"kcal": 275.0,
+"protein": 9.1
+},
+"f51166000": {
+"name": "Croissant",
+"kcal": 406.0,
+"protein": 8.2
+},
+"f51166200": {
+"name": "Croissant, chocolate",
+"kcal": 421.0,
+"protein": 7.4
+},
+"f51180010": {
+"name": "Bagel",
+"kcal": 264.0,
+"protein": 10.56
+},
+"f51300120": {
+"name": "Bread, whole wheat, toasted",
+"kcal": 279.0,
+"protein": 13.52
+},
+"f52215100": {
+"name": "Tortilla, corn",
+"kcal": 218.0,
+"protein": 5.7
+},
+"f52215200": {
+"name": "Tortilla, flour",
+"kcal": 306.0,
+"protein": 8.2
+},
+"f52302010": {
+"name": "Muffin, fruit",
+"kcal": 375.0,
+"protein": 4.49
+},
+"f53204010": {
+"name": "Cookie, brownie, without icing",
+"kcal": 405.0,
+"protein": 4.8
+},
+"f53206000": {
+"name": "Cookie, chocolate chip",
+"kcal": 492.0,
+"protein": 5.1
+},
+"f53720500": {
+"name": "Nutrition bar (Snickers Marathon Protein Bar)",
+"kcal": 415.0,
+"protein": 25.0
+},
+"f54001000": {
+"name": "Crackers, NFS",
+"kcal": 510.0,
+"protein": 6.64
+},
+"f54318500": {
+"name": "Rice cake",
+"kcal": 392.0,
+"protein": 7.1
+},
+"f54401075": {
+"name": "Tortilla chips, plain",
+"kcal": 472.0,
+"protein": 7.1
+},
+"f54403045": {
+"name": "Popcorn, popped in oil, no butter added",
+"kcal": 498.0,
+"protein": 8.96
+},
+"f55101000": {
+"name": "Pancakes, plain",
+"kcal": 282.0,
+"protein": 7.41
+},
+"f55201000": {
+"name": "Waffle, plain",
+"kcal": 373.0,
+"protein": 8.7
+},
+"f55301000": {
+"name": "French toast, plain",
+"kcal": 273.0,
+"protein": 10.36
+},
+"f55400010": {
+"name": "Crepe, NFS",
+"kcal": 224.0,
+"protein": 8.85
+},
+"f56132990": {
+"name": "Pasta, whole grain, cooked",
+"kcal": 148.0,
+"protein": 5.95
+},
+"f56203066": {
+"name": "Oatmeal, regular or quick, made with milk, no added fat",
+"kcal": 116.0,
+"protein": 5.56
+},
+"f56204005": {
+"name": "Quinoa, no added fat",
+"kcal": 120.0,
+"protein": 4.38
+},
+"f56205018": {
+"name": "Rice, brown, cooked, no added fat",
+"kcal": 123.0,
+"protein": 2.43
+},
+"f56207110": {
+"name": "Bulgur, no added fat",
+"kcal": 83.0,
+"protein": 3.06
+},
+"f56207160": {
+"name": "Couscous, plain, cooked",
+"kcal": 111.0,
+"protein": 3.77
+},
+"f57134000": {
+"name": "Cereal, corn flakes, plain",
+"kcal": 365.0,
+"protein": 6.4
+},
+"f57227000": {
+"name": "Cereal, granola",
+"kcal": 420.0,
+"protein": 9.82
+},
+"f58102000": {
+"name": "Taco, NFS",
+"kcal": 246.0,
+"protein": 15.31
+},
+"f58103100": {
+"name": "Tamale, NFS",
+"kcal": 174.0,
+"protein": 7.38
+},
+"f58104105": {
+"name": "Nachos, NFS",
+"kcal": 265.0,
+"protein": 7.6
+},
+"f58104700": {
+"name": "Quesadilla, NFS",
+"kcal": 316.0,
+"protein": 13.36
+},
+"f58110110": {
+"name": "Egg roll, meatless",
+"kcal": 270.0,
+"protein": 5.62
+},
+"f58121610": {
+"name": "Pierogi",
+"kcal": 195.0,
+"protein": 5.26
+},
+"f58130015": {
+"name": "Lasagna with meat, home recipe",
+"kcal": 206.0,
+"protein": 13.63
+},
+"f58137210": {
+"name": "Pad Thai, NFS",
+"kcal": 154.0,
+"protein": 8.13
+},
+"f58145110": {
+"name": "Macaroni or noodles with cheese",
+"kcal": 223.0,
+"protein": 8.68
+},
+"f58146222": {
+"name": "Pasta with tomato-based sauce, home recipe",
+"kcal": 106.0,
+"protein": 3.69
+},
+"f58146322": {
+"name": "Pasta with tomato-based sauce and meat, home recipe",
+"kcal": 125.0,
+"protein": 5.86
+},
+"f58146382": {
+"name": "Pasta with cream sauce, home recipe",
+"kcal": 154.0,
+"protein": 4.03
+},
+"f58148120": {
+"name": "Macaroni or pasta salad with egg",
+"kcal": 215.0,
+"protein": 5.18
+},
+"f58150310": {
+"name": "Rice, fried, NFS",
+"kcal": 174.0,
+"protein": 3.84
+},
+"f58151100": {
+"name": "Sushi, NFS",
+"kcal": 94.0,
+"protein": 2.92
+},
+"f58162110": {
+"name": "Stuffed pepper, with rice and meat",
+"kcal": 178.0,
+"protein": 7.83
+},
+"f58403040": {
+"name": "Soup, chicken noodle",
+"kcal": 53.0,
+"protein": 3.84
+},
+"f58407034": {
+"name": "Ramen bowl, NFS",
+"kcal": 127.0,
+"protein": 7.13
+},
+"f61210000": {
+"name": "Orange juice, 100%, NFS",
+"kcal": 47.0,
+"protein": 0.77
+},
+"f63105010": {
+"name": "Avocado, raw",
+"kcal": 160.0,
+"protein": 2.0
+},
+"f63409010": {
+"name": "Guacamole, NFS",
+"kcal": 155.0,
+"protein": 1.95
+},
+"f63430150": {
+"name": "Sorbet",
+"kcal": 110.0,
+"protein": 0.79
+},
+"f64104010": {
+"name": "Apple juice, 100%",
+"kcal": 48.0,
+"protein": 0.09
+},
+"f71200100": {
+"name": "Potato chips, plain",
+"kcal": 532.0,
+"protein": 6.39
+},
+"f71400990": {
+"name": "Potato, french fries, NFS",
+"kcal": 225.0,
+"protein": 2.5
+},
+"f71900200": {
+"name": "Plantain, cooked with oil",
+"kcal": 144.0,
+"protein": 1.26
+},
+"f72116150": {
+"name": "Caesar salad, with romaine, no dressing",
+"kcal": 77.0,
+"protein": 4.0
+},
+"f73403010": {
+"name": "Sweet potato, baked, no added fat",
+"kcal": 82.0,
+"protein": 1.64
+},
+"f74401010": {
+"name": "Ketchup",
+"kcal": 109.0,
+"protein": 1.08
+},
+"f74404010": {
+"name": "Spaghetti sauce",
+"kcal": 51.0,
+"protein": 1.41
+},
+"f75412030": {
+"name": "Eggplant dip",
+"kcal": 183.0,
+"protein": 4.8
+},
+"f75440600": {
+"name": "Vegetable curry",
+"kcal": 86.0,
+"protein": 1.6
+},
+"f75506010": {
+"name": "Mustard",
+"kcal": 69.0,
+"protein": 4.25
+},
+"f75510020": {
+"name": "Olives, black",
+"kcal": 116.0,
+"protein": 0.84
+},
+"f75652010": {
+"name": "Soup, beef",
+"kcal": 47.0,
+"protein": 3.28
+},
+"f81302070": {
+"name": "Pesto sauce",
+"kcal": 580.0,
+"protein": 8.61
+},
+"f83100100": {
+"name": "Salad dressing, NFS, for salads",
+"kcal": 430.0,
+"protein": 1.32
+},
+"f83107000": {
+"name": "Mayonnaise, regular",
+"kcal": 680.0,
+"protein": 0.96
+},
+"f83204000": {
+"name": "Mayonnaise, light",
+"kcal": 238.0,
+"protein": 0.37
+},
+"f91101010": {
+"name": "Sugar, white, granulated or lump",
+"kcal": 401.0,
+"protein": 0.0
+},
+"f91300100": {
+"name": "Pancake syrup",
+"kcal": 265.0,
+"protein": 0.0
+},
+"f91302010": {
+"name": "Honey",
+"kcal": 304.0,
+"protein": 0.3
+},
+"f91304090": {
+"name": "Chocolate hazelnut spread",
+"kcal": 539.0,
+"protein": 5.41
+},
+"f91402000": {
+"name": "Jam",
+"kcal": 278.0,
+"protein": 0.37
+},
+"f92101000": {
+"name": "Coffee, brewed",
+"kcal": 1.0,
+"protein": 0.12
+},
+"f92101900": {
+"name": "Coffee, Latte",
+"kcal": 43.0,
+"protein": 2.81
+},
+"f92161000": {
+"name": "Coffee, Cappuccino",
+"kcal": 27.0,
+"protein": 1.71
+},
+"f92161002": {
+"name": "Coffee, Cappuccino, with non-dairy milk",
+"kcal": 17.0,
+"protein": 0.6
+},
+"f92309000": {
+"name": "Tea, iced, bottled, black",
+"kcal": 45.0,
+"protein": 0.0
+},
+"f92410310": {
+"name": "Soft drink, cola",
+"kcal": 42.0,
+"protein": 0.0
+},
+"f92410320": {
+"name": "Soft drink, cola, diet",
+"kcal": 2.0,
+"protein": 0.11
+},
+"f93101000": {
+"name": "Beer",
+"kcal": 43.0,
+"protein": 0.46
+},
+"f93301060": {
+"name": "Gin and tonic",
+"kcal": 84.0,
+"protein": 0.0
+},
+"f93401010": {
+"name": "Wine, red",
+"kcal": 85.0,
+"protein": 0.07
+},
+"f93401020": {
+"name": "Wine, white",
+"kcal": 82.0,
+"protein": 0.07
+},
+"f93505000": {
+"name": "Vodka",
+"kcal": 231.0,
+"protein": 0.0
+},
+"f94000100": {
+"name": "Water, tap",
+"kcal": 0.0,
+"protein": 0.0
+},
+"f95230000": {
+"name": "Nutritional powder mix, whey based, NFS",
+"kcal": 352.0,
+"protein": 78.13
+},
+"f95310600": {
+"name": "Energy drink (Red Bull)",
+"kcal": 43.0,
+"protein": 0.46
+},
+"s2010": {
+"name": "Spices, cinnamon, ground",
+"kcal": 247.0,
+"protein": 3.99
+},
+"s2015": {
+"name": "Spices, curry powder",
+"kcal": 325.0,
+"protein": 14.29
+},
+"s23557": {
+"name": "Beef, ground, 95% lean meat / 5% fat, raw",
+"kcal": 137.0,
+"protein": 21.41
+}
+}

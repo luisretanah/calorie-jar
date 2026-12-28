@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Carafe</title>
+<meta name="description" content="What is left of the day, in one number. A simple calorie and protein tracker that keeps everything on your phone.">
+<meta name="theme-color" content="#EAF3EC" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0E1D18" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Carafe">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<main id="view" tabindex="-1"></main>
+<nav id="tabs" aria-label="Main" hidden></nav>
+<div id="toast" role="status" aria-live="polite"></div>
+<noscript>Carafe needs JavaScript to do the arithmetic.</noscript>
+<script src="core.js"></script>
+<script src="art.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

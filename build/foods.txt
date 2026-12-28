@@ -1,0 +1,334 @@
+# name ; other words people may say ; source code ; portions, first one is the usual one
+# source: f = USDA FNDDS 2021-2023, s = USDA SR Legacy, b = BLS 4.0 (Max Rubner-Institut)
+@ Bread and breakfast
+Mixed bread ; bread, gray bread, graubrot, mischbrot, rye bread, brot, toast bread ; bB271000 ; slice=45, thick slice=60, thin slice=30
+Whole-grain bread ; whole grain bread, wholemeal bread, whole wheat bread, vollkornbrot, brown bread, dark bread ; bB101000 ; slice=50, thin slice=35, thick slice=65
+White bread ; baguette bread, ciabatta, weissbrot, italian bread, french bread ; bB311000 ; slice=30, thick slice=45
+Toast ; white toast, toasted bread, sandwich bread ; f51101010 ; slice=25
+Whole-wheat toast ; whole grain toast, vollkorntoast, wholemeal toast ; f51300120 ; slice=28
+Bread roll ; roll, bun, brötchen, broetchen, schrippe, semmel, white roll ; bB511000 ; roll=55, half roll=28, small roll=40
+Whole-grain roll ; vollkornbrötchen, seeded roll, körnerbrötchen, brown roll ; bB401000 ; roll=65, half roll=33
+Croissant ; butter croissant ; f51166000 ; croissant=60, small croissant=40, large croissant=80
+Chocolate croissant ; schokocroissant, pain au chocolat ; f51166200 ; croissant=75
+Pretzel ; brezel, soft pretzel, laugenbrezel, laugenstange ; bB723000 ; pretzel=85, small pretzel=50
+Bagel ;  ; f51180010 ; bagel=100, half bagel=50
+Tortilla wrap ; flour tortilla, wheat tortilla, wrap ; f52215200 ; wrap=60, small wrap=35
+Corn tortilla ; corn tortillas, tortillas ; f52215100 ; tortilla=26
+Pita bread ; pita, flatbread, fladenbrot ; f51109100 ; piece=60, half piece=30
+Crispbread ; knäckebrot, knackebrot, crisp bread, wasa ; bB6A2000 ; slice=12
+Rice cake ; rice cakes, reiswaffel, rice waffle ; f54318500 ; piece=9
+Oats ; oatmeal dry, rolled oats, haferflocken, porridge oats ; bC133000 ; small handful=30, bowl=50, tablespoon=8
+Porridge ; oatmeal, oat porridge, cooked oats ; f56203066 ; bowl=240, small bowl=160
+Granola ; crunchy muesli, knuspermüsli ; f57227000 ; small bowl=50, handful=30, bowl=70
+Muesli ; müsli, musli ; bC538000 ; small bowl=50, bowl=70
+Corn flakes ; cornflakes, cereal ; f57134000 ; bowl=30, big bowl=50
+Pancake ; pancakes, american pancake ; f55101000 ; pancake=40, large pancake=75
+Crepe ; crepes, crêpe, pfannkuchen, eierkuchen, clatite, clătite, thin pancake ; f55400010 ; crepe=60
+Waffle ; waffles, waffel ; f55201000 ; waffle=70
+French toast ;  ; f55301000 ; slice=65
+@ Spreads and sweet things
+Butter ;  ; bQ630000 ; teaspoon=5, tablespoon=14, thin layer=7
+Margarine ;  ; bQ400000 ; teaspoon=5, tablespoon=14
+Jam ; marmalade, marmelade, konfitüre, strawberry jam ; f91402000 ; tablespoon=20, teaspoon=8
+Honey ; honig ; f91302010 ; teaspoon=8, tablespoon=21
+Nutella ; chocolate spread, hazelnut spread, nougatcreme ; f91304090 ; tablespoon=19, teaspoon=8
+Peanut butter ; erdnussbutter ; f42202000 ; tablespoon=16, teaspoon=6
+Almond butter ; mandelmus, nut butter ; f42200500 ; tablespoon=16
+Sugar ; zucker, brown sugar ; f91101010 ; teaspoon=4, tablespoon=12
+Maple syrup ; syrup ; f91300100 ; tablespoon=20
+Hummus ; humus ; f41205070 ; tablespoon=15, small bowl=60
+Mayonnaise ; mayo ; f83107000 ; tablespoon=14, teaspoon=5
+Light mayonnaise ; light mayo ; f83204000 ; tablespoon=15
+Ketchup ;  ; f74401010 ; tablespoon=17
+Mustard ; senf ; f75506010 ; teaspoon=5
+Pesto ; green pesto, pesto genovese ; f81302070 ; tablespoon=16
+@ Milk, cheese and eggs
+Boiled egg ; egg, eggs, hard boiled egg, soft boiled egg, poached egg, ei ; f31103010 ; egg=50
+Fried egg ; fried eggs, spiegelei, sunny side up ; f31105005 ; egg=47
+Scrambled eggs ; scrambled egg, rührei, omelet, omelette, frittata ; f32130020 ; two eggs=110, one egg=55, three eggs=165
+Cheese omelet ; omelet with cheese, cheese omelette, eggs with cheese ; f32130120 ; two eggs=130, three eggs=195
+Milk ; whole milk, vollmilch ; f11111000 ; glass=240, cup=240, splash=30
+Low-fat milk ; low fat milk, light milk, fettarme milch, semi skimmed milk ; bM113200 ; glass=240, cup=240, splash=30
+Skim milk ; skimmed milk, fat free milk ; f11113000 ; glass=240, splash=30
+Oat milk ; oat drink, hafermilch, haferdrink ; f11360200 ; glass=240, splash=30
+Almond milk ; mandelmilch, unsweetened almond milk ; f11350020 ; glass=240, splash=30
+Soy milk ; soja milk, sojamilch ; f11320100 ; glass=240, splash=30
+Natural yogurt ; yogurt, yoghurt, plain yogurt, joghurt, iaurt, whole milk yogurt ; bM141300 ; small pot=150, bowl=200, tablespoon=20
+Low-fat yogurt ; low fat yogurt, light yogurt, joghurt 1.5 ; bM141200 ; small pot=150, bowl=200, tablespoon=20
+Fruit yogurt ; fruchtjoghurt, strawberry yogurt, flavored yogurt, vanilla yogurt ; bM2R8300 ; small pot=150, bowl=200
+Greek yogurt ; greek style yogurt, griechischer joghurt, 10% yogurt ; f11411400 ; small pot=150, bowl=200, tablespoon=25
+Skyr ; protein yogurt, icelandic yogurt ; bM710100 ; small pot=150, bowl=200, big pot=450, tablespoon=25
+Low-fat quark ; quark, magerquark, low fat quark, curd ; bM713100 ; small bowl=125, bowl=250, tablespoon=30
+Creamy quark ; quark 20%, quark 40%, sahnequark ; bM713500 ; small bowl=125, tablespoon=30
+Herb quark ; kräuterquark, krauterquark ; bM837500 ; small bowl=100, tablespoon=30
+Cottage cheese ; hüttenkäse, huttenkase, körniger frischkäse, grainy cream cheese ; bM711100 ; small pot=200, half pot=100, tablespoon=30
+Cream cheese ; frischkäse, philadelphia, frischkase ; f14301010 ; tablespoon=15, thin layer=20
+Light cream cheese ; low fat cream cheese, frischkäse light ; f14303010 ; tablespoon=15, thin layer=20
+Cheese slice ; cheese, gouda, edamer, emmental, käse, kase, cheddar, cascaval, cașcaval ; bM402600 ; slice=25, thick slice=40, cube=10
+Light cheese ; low fat cheese, light gouda, käse light ; bM402400 ; slice=25
+Mozzarella ;  ; bM032100 ; half ball=62, ball=125, slice=20
+Light mozzarella ; low fat mozzarella, mozzarella light ; bM0A1000 ; half ball=62, ball=125
+Feta ; feta cheese, sheep cheese, schafskäse, hirtenkäse, telemea, branza, brânză ; bM012200 ; small piece=30, cube of cheese=50, half block=100, tablespoon=15
+Parmesan ; grated parmesan, parmigiano, grated cheese, grana padano ; bM306400 ; tablespoon=8, handful=20
+Camembert ; brie, soft cheese ; bM602600 ; slice=25, piece=40
+Goat cheese ; ziegenkäse, ziegenkase ; f14104700 ; slice=25
+Halloumi ; grillkäse, grilled cheese slice ; bM524500 ; slice=30, half block=100
+Ricotta ;  ; f14201500 ; tablespoon=30, small bowl=100
+Sour cream ; schmand, smantana, smântână, creme fraiche, saure sahne ; bM172500 ; tablespoon=15, spoonful=25
+Cooking cream ; cream, sahne, whipping cream, heavy cream ; f12130100 ; tablespoon=15, splash=30, half cup=100
+Whipped cream ; schlagsahne ; f12140000 ; tablespoon=6, spoonful=15
+Kefir ; buttermilk, ayran, drinking yogurt ; f11115400 ; glass=240
+Protein shake ; protein powder, whey, protein drink ; f95230000 ; scoop=30
+Protein bar ; proteinriegel ; f53720500 ; bar=50
+@ Meat, fish and protein
+Chicken breast ; chicken, grilled chicken, chicken filet, hähnchenbrust, hahnchen, roast chicken breast, piept de pui ; f24122131 ; palm-size piece=120, small piece=80, large piece=170
+Roast chicken ; rotisserie chicken, chicken with skin, brathähnchen, half chicken, chicken thigh, chicken leg ; f24152230 ; leg=130, half chicken=300, piece=100
+Chicken schnitzel ; breaded chicken, fried chicken, chicken milanese, snitel ; f24127202 ; piece=140
+Schnitzel ; pork schnitzel, wiener schnitzel, breaded pork ; bY231322 ; piece=150, small piece=100
+Chicken nuggets ; nuggets ; f24198729 ; piece=16, six pieces=96
+Chicken wings ; wings ; f24162200 ; piece=30
+Turkey breast slices ; turkey, turkey ham, putenbrust, turkey slices, deli turkey, chicken ham ; bW561000 ; slice=20, three slices=60
+Turkey steak ; turkey breast, putensteak, turkey filet ; bV486172 ; piece=140
+Ham ; cooked ham, kochschinken, schinken, prosciutto cotto, sunca, șuncă ; bW424000 ; slice=25, thin slice=15
+Prosciutto ; raw ham, rohschinken, serrano, parma ham, dried ham ; bW441000 ; slice=15
+Salami ;  ; bW140000 ; slice=8, five slices=40
+Mortadella ; lyoner, aufschnitt, cold cuts, fleischwurst, bologna ; bW234000 ; slice=20
+Leberwurst ; liver sausage, pate, pâté, liver pate ; bW327000 ; thin layer=30
+Bacon ; speck ; f22600100 ; slice=10
+Sausage ; bratwurst, wiener, frankfurter, hot dog sausage, würstchen, wurst, carnati, cârnați ; bY021312 ; sausage=100, small sausage=50
+Currywurst ;  ; bY943032 ; portion=200
+Meatball ; meatballs, frikadelle, bulette, chiftele, köttbullar, albondigas ; bY036122 ; meatball=30, large meatball=90
+Mici ; mititei, cevapcici, grilled minced meat rolls ; bU013172 ; piece=50
+Ground beef ; minced beef, hackfleisch, mince, ground meat, carne picada ; f21500100 ; small portion=100, portion=130
+Steak ; beef steak, rump steak, beef, ribeye ; f21102150 ; steak=180, small steak=120
+Beef stew ; goulash, gulasch, stewed beef, tocanita, tocăniță ; bY1A1000 ; plate=300, small plate=200
+Pork chop ; pork steak, grilled pork, schweinesteak, pork neck, cotlet ; f22101010 ; piece=140
+Pulled pork ; roast pork, schweinebraten, carnitas ; f22400100 ; portion=130
+Lamb ; lamb chop, lamb leg, lammfleisch, miel ; f23101000 ; portion=120
+Salmon ; lachs, salmon filet, grilled salmon, baked salmon, somon ; f26137120 ; piece=130, small piece=90
+Smoked salmon ; räucherlachs, lox ; bT410600 ; slice=25, two slices=50
+White fish ; cod, fish, fish filet, kabeljau, pollock, sea bass, tilapia, pește, peste ; f26109120 ; piece=150
+Breaded fish ; fish fingers, fischstäbchen, fish sticks, fried fish, backfisch ; f26100270 ; finger=28, piece=120
+Tuna in water ; tuna, canned tuna, thunfisch, tuna can, ton ; bT121132 ; small can=56, can=130
+Tuna in oil ;  ; bT121702 ; small can=56, can=130
+Shrimp ; prawns, garnelen, shrimps, gambas, creveti, creveți ; f26319130 ; ten pieces=80, portion=120
+Tofu ;  ; bH861000 ; half block=100, portion=125
+Lentils ; cooked lentils, linsen, linte ; bH730132 ; cup=180, half cup=90, tablespoon=15
+Chickpeas ; garbanzos, kichererbsen, naut, năut ; f41302080 ; half cup=85, cup=165, tablespoon=15
+Black beans ; frijoles, frijoles negros, schwarze bohnen, refried beans ; f41102080 ; half cup=90, cup=180, tablespoon=20
+White beans ; weiße bohnen, fasole, cannellini, baked beans ; f41101180 ; half cup=90, cup=180, tablespoon=20
+Kidney beans ; red beans, kidneybohnen ; f41106080 ; half cup=90, cup=180
+Edamame ;  ; f41420020 ; half cup=80, bowl=150
+Falafel ;  ; bY9A1050 ; piece=17, four pieces=68
+@ Rice, pasta, potatoes
+Rice ; white rice, cooked rice, reis, basmati, jasmine rice, arroz, orez ; bC352032 ; small bowl=150, large bowl=250, tablespoon=20
+Brown rice ; whole grain rice, naturreis ; f56205018 ; small bowl=150, tablespoon=20
+Pasta ; spaghetti, noodles, penne, nudeln, plain pasta, paste, macaroni ; bE401032 ; plate=200, small plate=130, large plate=280
+Whole-grain pasta ; whole wheat pasta, vollkornnudeln ; f56132990 ; plate=200, small plate=130
+Boiled potatoes ; potato, potatoes, kartoffeln, salzkartoffeln, cartofi, jacket potato, baked potato ; bK110132 ; medium potato=90, three potatoes=270
+Mashed potatoes ; mashed potato, kartoffelpüree, piure, puree ; bX634012 ; scoop=100, plate=200
+Fried potatoes ; roast potatoes, bratkartoffeln, home fries, potato wedges ; bX651012 ; portion=200, small portion=120
+French fries ; fries, chips fries, pommes, cartofi prajiti ; f71400990 ; small portion=80, portion=120, large portion=170
+Potato salad ; kartoffelsalat ; bX1A2020 ; scoop=100, plate=200
+Potato dumplings ; knödel, klöße, gnocchi, dumpling ; bX980112 ; dumpling=80, plate=200
+Polenta ; mamaliga, mămăligă, cornmeal ; bC526000 ; scoop=150, plate=250
+Couscous ;  ; f56207160 ; small bowl=130, tablespoon=15
+Quinoa ;  ; f56204005 ; small bowl=130, tablespoon=15
+Bulgur ;  ; f56207110 ; small bowl=130, tablespoon=15
+Sweet potato ; süßkartoffel, sweet potatoes, batata ; f73403010 ; medium=130
+Spätzle ; spaetzle, egg noodles, käsespätzle ; bX711412 ; plate=200
+@ Meals
+Spaghetti bolognese ; pasta bolognese, ragu, ragù, bolognese, pasta with meat sauce ; f58146322 ; plate=350, small plate=250
+Pasta with tomato sauce ; pasta pomodoro, spaghetti tomato, pasta with sauce, tomato pasta ; f58146222 ; plate=350, small plate=250
+Pasta with cream sauce ; carbonara, alfredo, pasta alfredo, creamy pasta, spaghetti carbonara ; f58146382 ; plate=330, small plate=230
+Pasta with pesto ; spaghetti pesto ; bX703112 ; plate=300
+Lasagna ; lasagne ; f58130015 ; piece=250, large piece=350
+Mac and cheese ; macaroni and cheese ; f58145110 ; plate=250
+Pizza margherita ; pizza, cheese pizza, whole pizza ; bX912033 ; slice=60, half pizza=190, whole pizza=380
+Pizza with salami ; pepperoni pizza, salami pizza ; bX9A5020 ; slice=65, half pizza=205, whole pizza=410
+Vegetable pizza ; pizza with vegetables, pizza funghi, pizza veggie ; bX912133 ; slice=70, half pizza=215, whole pizza=430
+Risotto ; mushroom risotto, risotto with mushrooms, risotto with parmesan ; bX850123 ; plate=300
+Fried rice ; egg fried rice, chinese rice ; f58150310 ; plate=250
+Stir-fry with chicken ; chicken stir fry, asian noodles with chicken, stir fry, wok ; f27442120 ; plate=300
+Fried noodles ; asian noodles, chow mein, lo mein, bami goreng, pad thai ; f58137210 ; plate=300
+Curry with chicken ; chicken curry, curry, butter chicken, tikka masala ; f27146150 ; bowl=250
+Vegetable curry ; veggie curry, curry with vegetables ; f75440600 ; bowl=250
+Chili con carne ; chili, chilli ; bX469743 ; bowl=300
+Lentil stew ; linseneintopf, lentils with sausage ; bX462313 ; bowl=350
+Stuffed cabbage rolls ; sarmale, kohlroulade, cabbage roll, golabki ; f27315250 ; roll=100, plate=300
+Stuffed pepper ; stuffed peppers, gefüllte paprika, ardei umpluti ; f58162110 ; pepper=200
+Moussaka ;  ; bX6A3020 ; plate=300
+Döner kebab ; doner, döner, kebab, kebap, shawarma, gyros, dürüm ; bY921062 ; kebab=380, small kebab=250
+Burger ; hamburger, beef burger ; f27510521 ; burger=200
+Cheeseburger ; cheese burger, big mac ; f27510155 ; burger=220, small burger=120
+Hot dog ;  ; f27564000 ; hot dog=150
+Ham and cheese sandwich ; sandwich, cheese sandwich, ham sandwich, toast with ham and cheese ; f27520220 ; sandwich=150
+Chicken sandwich ; club sandwich, turkey sandwich ; f27540195 ; sandwich=180
+Chicken wrap ; chicken burrito, burrito ; bY599112 ; wrap=230
+Tacos ; taco, beef taco, chicken taco, fish taco ; f58102000 ; taco=100, two tacos=200
+Quesadilla ;  ; f58104700 ; half=70, whole=140
+Tamale ; tamales, tamal, chuchito ; f58103100 ; tamale=150
+Nachos with cheese ; nachos ; f58104105 ; plate=200
+Sushi ; maki, sushi rolls ; f58151100 ; piece=28, eight pieces=224
+Ramen ; noodle soup, pho ; f58407034 ; bowl=500
+Spring roll ; spring rolls, egg roll, frühlingsrolle ; f58110110 ; roll=65
+Caesar salad ; chicken caesar salad ; mix:Caesar salad, plain*200+Salad dressing*40 ; plate=250
+Greek salad ; salad with feta, bauernsalat ; bX203850 ; plate=250
+Mixed salad ; salad, green salad, side salad, salat, salata, salată, lettuce salad ; bX201400 ; small bowl=100, plate=200
+Tuna salad ; thunfischsalat ; f27450100 ; scoop=100, plate=200
+Pasta salad ; nudelsalat ; f58148120 ; scoop=100, plate=200
+Eggplant spread ; salata de vinete, baba ganoush, eggplant salad, aubergine dip, zacusca, zacuscă ; f75412030 ; tablespoon=20, small bowl=80
+Chicken soup ; soup, chicken noodle soup, hühnersuppe, supa, supă, clear soup ; f58403040 ; bowl=300
+Vegetable soup ; gemüsesuppe, minestrone, veggie soup ; bX462123 ; bowl=300
+Sour meat soup ; ciorba, ciorbă, ciorba de perisoare, borscht, beef soup, ciorba de vacuta ; f75652010 ; bowl=350
+Tomato soup ; tomatensuppe ; bX444343 ; bowl=300
+Pumpkin soup ; kürbissuppe, cream soup, supa crema, cream of vegetable soup ; bX445863 ; bowl=300
+Lentil soup ; linsensuppe, red lentil soup, dal, dahl, supa de linte ; bX462513 ; bowl=300
+Quiche ; quiche lorraine, savory tart ; bX916063 ; slice=150
+Leberkäse roll ; leberkäse, leberkase, leberkässemmel ; bW256100 ; slice=120
+Maultaschen ; ravioli, tortellini, filled pasta ; bX760112 ; plate=250
+Pierogi ; dumplings, varenyky, gyoza, coltunasi ; f58121610 ; piece=45, six pieces=270
+Paella ;  ; f27360090 ; plate=350
+@ Vegetables
+Tomato ; tomatoes, tomate, roșii, rosii, cherry tomatoes ; bG561100 ; tomato=100, five cherry tomatoes=60
+Cucumber ; gurke, castravete, castraveti ; bG520100 ; half cucumber=200, five slices=40
+Bell pepper ; pepper, peppers, paprika, red pepper, ardei ; bG543100 ; pepper=150, half pepper=75
+Carrot ; carrots, möhre, karotte, morcov ; bG620100 ; carrot=70
+Lettuce ; salad leaves, leaves, rocket, arugula, lamb's lettuce, feldsalat, rucola, iceberg ; bG103100 ; handful=30, bowl=60
+Spinach ; spinat, spanac ; bG211100 ; handful=30, cooked portion=150
+Broccoli ; brokkoli, steamed broccoli ; bG312132 ; portion=150, half cup=80
+Cauliflower ; blumenkohl, conopida ; bG311132 ; portion=150
+Zucchini ; courgette, zucchini slices, dovlecel ; bG582100 ; zucchini=200, half zucchini=100
+Eggplant ; aubergine, vinete ; bG510100 ; half eggplant=150
+Mushrooms ; champignons, ciuperci, mushroom ; bK701100 ; handful=70, portion=150
+Onion ; onions, zwiebel, ceapa, ceapă ; bG480100 ; onion=90, half onion=45
+Corn ; sweetcorn, mais, corn on the cob, porumb ; bG570902 ; tablespoon=20, half cup=80, cob=120
+Peas ; erbsen, green peas, mazare, mazăre ; bG760132 ; half cup=80, tablespoon=20
+Green beans ; grüne bohnen, string beans, fasole verde ; bX5A8000 ; portion=150
+Cabbage ; coleslaw, krautsalat, white cabbage, varza, varză ; bG342100 ; portion=100
+Sauerkraut ; pickled cabbage ; bG345032 ; portion=150
+Asparagus ; spargel ; bG450132 ; portion=200
+Mixed vegetables ; vegetables, veggies, steamed vegetables, gemüse, legume ; bX518233 ; portion=150, small portion=80
+Roasted vegetables ; grilled vegetables, antipasti, oven vegetables, ratatouille ; bX518543 ; portion=180
+Pickles ; gherkin, gewürzgurke, pickle, muraturi, murături ; bG520802 ; pickle=40
+Olives ; olive, masline, măsline ; f75510020 ; five olives=20, olive=4
+Avocado ; aguacate ; f63105010 ; half avocado=75, avocado=150, slice=20
+Guacamole ;  ; f63409010 ; tablespoon=16, small bowl=60
+Plantain ; fried plantain, plátanos, platanos ; f71900200 ; portion=100
+@ Fruit
+Apple ; äpfel, apfel, mar, măr ; bF110100 ; apple=160, small apple=120, half apple=80
+Banana ; bananas, banane ; bF503100 ; banana=120, small banana=90, half banana=60
+Pear ; birne, para, pară ; bF130100 ; pear=170
+Orange ; oranges, portocala ; bF603100 ; orange=150
+Mandarin ; mandarine, clementine, clementines, tangerine, satsuma ; bF606100 ; mandarin=60
+Grapes ; trauben, weintrauben, struguri ; bF310100 ; handful=80, bowl=150
+Strawberries ; strawberry, erdbeeren, capsuni, căpșuni ; bF301100 ; handful=100, bowl=200
+Blueberries ; blueberry, heidelbeeren, afine ; bF304100 ; handful=60, bowl=125
+Raspberries ; himbeeren, zmeura ; bF302100 ; handful=60, bowl=125
+Mixed berries ; berries, frozen berries, beeren, fructe de padure ; bF092100 ; handful=60, small bowl=125
+Kiwi ;  ; bF514100 ; kiwi=75
+Mango ;  ; bF516100 ; half mango=120, mango=240
+Pineapple ; ananas ; bF501100 ; slice=80, small bowl=150
+Melon ; honeydew, cantaloupe, pepene galben ; bF533100 ; slice=150
+Watermelon ; wassermelone, pepene, sandia ; bF535100 ; slice=250, small bowl=150
+Peach ; nectarine, pfirsich, piersica, apricot ; bF203100 ; peach=130
+Plum ; plums, pflaume, prune ; bF220100 ; plum=40
+Cherries ; kirschen, cirese, cireșe ; bF211100 ; handful=80
+Dates ; date, datteln, curmale ; bF504400 ; date=8
+Raisins ; dried fruit, rosinen, stafide, dried cranberries ; bF840100 ; tablespoon=12, handful=30
+@ Snacks and sweets
+Almonds ; mandeln, migdale ; bH210100 ; handful=25, ten almonds=12
+Walnuts ; walnüsse, nuci, walnut ; bH120100 ; handful=25, half=3
+Cashews ; cashew ; bH170100 ; handful=25
+Peanuts ; salted peanuts, erdnüsse, alune ; bH110600 ; handful=25
+Mixed nuts ; nuts, nüsse, trail mix, studentenfutter ; f42110000 ; handful=28
+Sunflower seeds ; seeds, pumpkin seeds, chia seeds, seminte, semințe, sonnenblumenkerne ; bH430100 ; tablespoon=10, handful=25
+Potato chips ; chips, crisps, paprika chips ; f71200100 ; small bowl=30, half bag=85, bag=175
+Tortilla chips ; doritos ; f54401075 ; small bowl=30
+Popcorn ;  ; f54403045 ; small bowl=20, big bowl=50
+Pretzel sticks ; salzstangen, salted sticks ; bD064000 ; handful=20
+Crackers ; cracker, tuc ; f54001000 ; cracker=4, five crackers=20
+Dark chocolate ; zartbitter, 70% chocolate, bitter chocolate ; bS570000 ; piece=8, row=20, half bar=50
+Milk chocolate ; chocolate, schokolade, ciocolata, ciocolată, milka ; bS530000 ; piece=6, row=20, half bar=50
+Chocolate bar ; snickers, mars, twix, candy bar, bounty, kitkat ; bS581500 ; bar=50, small bar=20
+Praline ; pralines, bonbon, ferrero rocher, lindt ball ; bS610000 ; piece=12
+Gummy bears ; haribo, gummies, candy, sweets, gummibärchen ; bS361000 ; handful=30
+Cookie ; cookies, keks, biscuit, biscuits, biscuiti ; f53206000 ; cookie=12, large cookie=40
+Christmas cookies ; plätzchen, platzchen, butter cookies, vanillekipferl, shortbread ; bD734600 ; cookie=10, three cookies=30
+Lebkuchen ; gingerbread ; bD650500 ; piece=30
+Stollen ; christmas stollen ; bD463100 ; slice=60
+Cozonac ; sweet bread, brioche, challah, hefezopf, panettone ; bD4A6100 ; slice=60
+Donut ; doughnut, berliner, krapfen, pfannkuchen berliner, gogosi, gogoși ; bD741600 ; donut=65
+Muffin ; blueberry muffin, chocolate muffin ; f52302010 ; muffin=90, small muffin=50
+Cake ; sponge cake, kuchen, prajitura, prăjitură, birthday cake, marble cake ; bD440300 ; slice=80, small slice=50
+Cream cake ; torte, layer cake, tort, black forest cake ; bD310300 ; slice=120
+Cheesecake ; käsekuchen, kasekuchen, new york cheesecake, pasca ; bD480200 ; slice=120, small slice=80
+Apple cake ; apfelkuchen, apple pie, apple strudel, strudel, placinta, plăcintă ; bD181300 ; slice=120
+Brownie ; brownies ; f53204010 ; piece=50
+Tiramisu ;  ; f13252600 ; portion=130
+Chocolate pudding ; pudding, vanilla pudding, custard, rice pudding, milchreis, orez cu lapte ; f13200110 ; pot=125, bowl=200
+Ice cream ; eis, inghetata, înghețată, gelato ; f13110000 ; scoop=60, two scoops=120
+Ice cream bar ; magnum ; f13120140 ; bar=80
+Popsicle ; sorbet, ice lolly, wassereis ; f63430150 ; piece=60, scoop=60
+@ Drinks
+Black coffee ; coffee, espresso, americano, kaffee, filter coffee, cafea, tea, green tea, herbal tea, black tea ; f92101000 ; cup=200, espresso=40
+Coffee with milk ; white coffee, tea with milk, milchkaffee klein, coffee and milk ; mix:Black coffee*200+Low-fat milk*40 ; cup=240, large cup=350
+Cappuccino ;  ; f92161000 ; cup=180, large cup=300
+Latte ; latte macchiato, café latte, caffe latte, milchkaffee, flat white, cafe con leche ; f92101900 ; glass=300, small glass=200
+Oat milk cappuccino ; oat cappuccino, oat latte, oat flat white, latte with oat milk ; f92161002 ; cup=200, large cup=300
+Hot chocolate ; kakao, cocoa, hot cocoa, chocolate milk ; f11512005 ; cup=240
+Orange juice ; juice, orangensaft, o-saft, suc de portocale, freshly squeezed juice ; f61210000 ; glass=200, small glass=120
+Apple juice ; apfelsaft ; f64104010 ; glass=200
+Apple spritzer ; apfelschorle, schorle, juice with sparkling water ; mix:Apple juice*150+Water*150 ; glass=300, bottle=500
+Smoothie ; fruit smoothie ; f11553100 ; glass=250
+Cola ; coke, soda, soft drink, sprite, fanta, limo, lemonade, pepsi ; f92410310 ; glass=250, can=330, bottle=500
+Zero cola ; coke zero, diet coke, cola light, cola zero, zero drink, diet soda ; f92410320 ; can=330, glass=250
+Iced tea ; eistee, ice tea ; f92309000 ; glass=250, bottle=500
+Energy drink ; red bull, monster ; f95310600 ; can=250
+Beer ; pils, bier, bere, lager, weizen, radler ; f93101000 ; small beer=330, large beer=500
+Alcohol-free beer ; non alcoholic beer, alkoholfreies bier ; bP151110 ; small beer=330, large beer=500
+Red wine ; wine, wein, vin ; f93401010 ; glass=150, large glass=200
+White wine ; rosé, rose wine ; f93401020 ; glass=150, large glass=200
+Prosecco ; sparkling wine, champagne, sekt, cava, șampanie ; bP2A6000 ; glass=100
+Cocktail or spritz ; cocktail, spritz, aperol spritz, aperol, long drink, hugo, gin tonic, gin and tonic, mojito ; f93301060 ; glass=220
+Mulled wine ; glühwein, gluhwein, vin fiert ; bP281000 ; mug=200
+Shot ; vodka, whisky, whiskey, rum, gin, schnapps, tuica, țuică, liquor ; f93505000 ; shot=40
+Water ; sparkling water, still water, mineral water, wasser, apa, apă, agua ; f94000100 ; glass=250, bottle=500
+@ For cooking
+Olive oil ; oil, olivenöl, ulei, vegetable oil, sunflower oil, rapeseed oil, coconut oil ; bQ120000 ; tablespoon=12, teaspoon=4
+Salad dressing ; dressing, vinaigrette, ranch, caesar dressing, yogurt dressing ; f83100100 ; tablespoon=15
+Tomato sauce ; pasta sauce, marinara, sugo, tomatensauce ; f74404010 ; ladle=125, tablespoon=16
+Gravy ; brown sauce, bratensoße, sos ; f28520010 ; ladle=60
+Soy sauce ; sojasoße ; f41420300 ; tablespoon=16
+Tzatziki ; garlic sauce, yogurt sauce, knoblauchsoße ; bX476512 ; tablespoon=20, small bowl=80
+Lemon juice ; lemon, zitrone, lime ; bF601600 ; tablespoon=15
+! Oats, rolled ;  ; bC133000 ; g=1
+! Chicken breast, raw ;  ; bV416100 ; g=1
+! Turkey breast, raw ;  ; bV486100 ; g=1
+! Beef, lean ground, raw ;  ; s23557 ; g=1
+! Salmon, raw ;  ; bT410100 ; g=1
+! Cod, raw ;  ; bT204100 ; g=1
+! Shrimp, raw ;  ; bT753100 ; g=1
+! Egg, raw ;  ; bE111100 ; g=1
+! Pasta, dry ;  ; bE401000 ; g=1
+! Whole-grain pasta, dry ;  ; bE530000 ; g=1
+! Rice, dry ;  ; bC352000 ; g=1
+! Red lentils, dry ;  ; bH730000 ; g=1
+! Potatoes, raw ;  ; bK110100 ; g=1
+! Polenta, dry ;  ; bC346000 ; g=1
+! Canned tomatoes ;  ; bG560900 ; g=1
+! Tomato paste ;  ; bR160000 ; g=1
+! Garlic ;  ; bG490100 ; g=1
+! Leek ;  ; bG470100 ; g=1
+! Celery ;  ; bG660100 ; g=1
+! Ginger ;  ; bR211200 ; g=1
+! Broccoli, raw ;  ; bG312100 ; g=1
+! Cocoa powder ;  ; bS711000 ; g=1
+! Coconut milk ;  ; f42401010 ; g=1
+! Curry powder ;  ; s2015 ; g=1
+! Flour ;  ; bC214100 ; g=1
+! Cinnamon ;  ; s2010 ; g=1
+! Vinegar ;  ; bR124000 ; g=1
+! Parsley ;  ; bG250100 ; g=1
+! Vegetable broth ;  ; bX416243 ; g=1
+! Caesar salad, plain ;  ; f72116150 ; g=1

@@ -1,0 +1,383 @@
+/* Carafe: all the arithmetic and all the word reading, without any screen.
+   Runs in the browser and in Node (tests/core.test.js). No network, no storage. */
+(function (root) {
+'use strict';
+const SLOTS = ['b', 'l', 'd', 's'];
+const NAMES = { b: 'Breakfast', l: 'Lunch', d: 'Dinner', s: 'In between' };
+const DAY_ENDS = 3; // a snack at 1 in the morning still belongs to the evening before
+const LIMITS = { kcal: [1200, 4000], protein: [30, 250] };
+
+/* ---------- days ---------- */
+const pad = n => String(n).padStart(2, '0');
+const iso = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+const parseDay = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d, 12); };
+const isDay = s => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && iso(parseDay(s)) === s;
+function today(now) { const d = new Date(now); d.setHours(d.getHours() - DAY_ENDS); return iso(d); }
+function addDays(s, n) { const d = parseDay(s); d.setDate(d.getDate() + n); return iso(d); }
+const monday = s => addDays(s, -((parseDay(s).getDay() + 6) % 7));
+function slotNow(now) { const h = new Date(now).getHours(); return h < DAY_ENDS ? 's' : h < 11 ? 'b' : h < 16 ? 'l' : h < 22 ? 'd' : 's'; }
+
+/* ---------- the numbers ---------- */
+/* a starting split: a quarter, about a third, about a third, and the rest in between */
+function suggestShares(kcal) {
+  const r = x => Math.round(x / 10) * 10, b = r(kcal * 0.25), l = r(kcal * 0.32), d = r(kcal * 0.32);
+  return { b, l, d, s: kcal - b - l - d };
+}
+function setShare(set, slot, value) { // what one meal gives up goes to "in between", so the sum always holds
+  const sh = { ...set.share }, others = ['b', 'l', 'd'].filter(x => x !== slot).reduce((a, x) => a + sh[x], 0);
+  sh[slot] = Math.max(0, Math.min(value, set.kcal - others)); sh.s = set.kcal - others - sh[slot];
+  return { ...set, share: sh };
+}
+function makeSettings(kcal, protein) { return { kcal, protein, share: suggestShares(kcal) }; }
+
+/* ---------- a day in numbers ---------- */
+const real = e => !e.ph;
+function sum(list, key) { return (list || []).filter(real).reduce((a, e) => a + e[key], 0); }
+function dayTotals(day, set) {
+  const out = { used: 0, protein: 0, meals: {}, photos: 0, logged: false };
+  for (const s of SLOTS) {
+    const list = (day && day[s]) || [], k = sum(list, 'k'), p = sum(list, 'p');
+    out.meals[s] = { k, p, share: set.share[s], pShare: Math.round(set.protein * set.share[s] / set.kcal), has: list.some(real), photo: list.some(e => e.ph) };
+    out.used += k; out.protein += p; out.photos += list.filter(e => e.ph).length;
+    if (list.some(real)) out.logged = true;
+  }
+  out.left = set.kcal - out.used;
+  return out;
+}
+const fmt = n => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+const listWords = a => a.length < 2 ? a.join('') : a.length === 2 ? a.join(' and ') : a.slice(0, -1).join(', ') + ', and ' + a[a.length - 1];
+
+/* One sentence that does the food math. */
+function guide(t, set, now, isToday) {
+  if (!isToday) return t.logged ? fmt(t.used) + ' that day, of ' + fmt(set.kcal) + '.' : 'Nothing written down that day. That is fine.';
+  const h = new Date(now).getHours(), late = h < DAY_ENDS, ends = { b: 11, l: 16, d: 24 };
+  const open = ['b', 'l', 'd'].filter(s => !t.meals[s].has && !late && h < ends[s]);
+  const missed = ['b', 'l', 'd'].filter(s => !t.meals[s].has && (late || h >= ends[s]));
+  const low = a => listWords(a.map(s => NAMES[s].toLowerCase()));
+  if (!t.logged) return h >= DAY_ENDS && h < 11 ? 'The carafe is full. Breakfast can be about ' + fmt(set.share.b) + '.'
+    : 'Nothing written down yet. A rough guess is enough, tap a glass.';
+  if (t.left < 0) return fmt(-t.left) + ' over for today. One day changes little, tomorrow the carafe is full again.';
+  if (open.length) {
+    const keep = open.reduce((a, s) => a + set.share[s], 0), free = t.left - keep;
+    if (free > 20) return 'Keep ' + fmt(keep) + ' for ' + low(open) + '. ' + fmt(free) + ' is free for something in between.';
+    if (free >= -20) return 'What is left is for ' + low(open) + '.';
+    return low(open).replace(/^./, c => c.toUpperCase()) + (open.length > 1 ? ' together' : '') + ' can be about ' + fmt(t.left) + '.';
+  }
+  if (missed.length) return 'No ' + low(missed).replace(' and ', ' or ') + ' written down. If you had it, a rough guess is enough.';
+  return t.left < 20 ? 'That was the day, right on your number.' : fmt(t.left) + ' is still free today.';
+}
+
+/* ---------- words ---------- */
+const NUM = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, twelve: 12, dozen: 12, half: 0.5, quarter: 0.25, couple: 2, few: 3, double: 2 };
+const FRAC = { '½': 0.5, '¼': 0.25, '¾': 0.75, '⅓': 1 / 3, '⅔': 2 / 3 };
+const JOIN = new Set(['and', 'with', 'plus', 'then', 'also', 'on', 'in', 'or', '&']);
+const SKIP = new Set(['of', 'the', 'some', 'i', 'had', 'ate', 'drank', 'my', 'for', 'was', 'were', 'it', 'about', 'around', 'maybe', 'little', 'bit', 'homemade', 'fresh', 'warm', 'cold', 'today', 'breakfast', 'lunch', 'dinner', 'snack', 'just', 'x', 'at', 'to', 'from', 'more', 'another', 'plain', 'normal', 'regular', 'eat', 'eaten', 'have', 'having', 'didnt', 'much', 'only', 'really', 'very', 'like', 'drink', 'so', 'we', 'me', 'this', 'that', 'morning', 'evening', 'night', 'yes', 'ok', 'um', 'uh', 'delicious', 'nice', 'good']);
+const NOT = new Set(['no', 'without', 'not']);
+const UNIT = { slice: 1, piece: 1, cup: 1, glass: 1, bowl: 1, plate: 1, handful: 1, tablespoon: 1, teaspoon: 1, scoop: 1, can: 1, bottle: 1, portion: 1, pot: 1, bar: 1, row: 1, mug: 1, ball: 1, layer: 1, splash: 1, spoonful: 1, leg: 1, bag: 1, cone: 1, roll: 1 };
+const UNITALIAS = { tbsp: 'tablespoon', tbs: 'tablespoon', tsp: 'teaspoon', spoon: 'tablespoon', spoonful: 'tablespoon', pc: 'piece', pcs: 'piece', serving: 'portion', container: 'pot', tub: 'pot', dish: 'plate', mug: 'cup', tin: 'can', shot: 'espresso' };
+const SIZE = { small: 'small', big: 'large', large: 'large', medium: 'medium', thick: 'thick', thin: 'thin', mini: 'small', huge: 'large' };
+const plain = s => s.toLowerCase().replace(/ß/g, 'ss').normalize('NFKD').replace(/[\u0300-\u036f]/g, '');
+function stem(w) {
+  if (w === 'yoghurt' || w === 'joghurt' || w === 'yoghurts') return 'yogurt';
+  if (w.length > 4 && w.endsWith('ies')) return w.slice(0, -3) + 'y';
+  if (w.length > 4 && /(oes|shes|ches|sses|xes)$/.test(w)) return w.slice(0, -2);
+  if (w.length > 3 && w.endsWith('s') && !w.endsWith('ss')) return w.slice(0, -1);
+  return w;
+}
+const toks = s => plain(s).replace(/['’]s\b/g, '').replace(/['’.]/g, '').split(/[^a-z0-9%&½¼¾⅓⅔]+/).filter(Boolean);
+const keyOf = s => toks(s).map(stem).join(' ');
+function near(a, b, max) { // small edit distance, for typing slips
+  if (Math.abs(a.length - b.length) > max) return false;
+  let p = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const c = [i]; let best = i;
+    for (let j = 1; j <= b.length; j++) { c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); best = Math.min(best, c[j]); }
+    if (best > max) return false; p = c;
+  }
+  return p[b.length] <= max;
+}
+
+/* The word book: food names, other names, own foods, and what was corrected before. */
+function makeBook(foods, mem) {
+  mem = mem || {};
+  const byId = new Map(), phrase = new Map(), single = [];
+  const add = (k, id, force) => { if (k && (force || !phrase.has(k))) { phrase.set(k, id); if (!k.includes(' ') && k.length > 3) single.push(k); } };
+  const own = Object.values(mem.own || {});
+  for (const f of [...own, ...foods]) byId.set(f.id, f);
+  for (const f of foods) add(keyOf(f.n), f.id, true);
+  for (const f of foods) for (const a of f.a || []) add(keyOf(a), f.id);
+  for (const f of own) add(keyOf(f.n), f.id, true);
+  for (const [k, id] of Object.entries(mem.words || {})) if (byId.has(id)) add(k, id, true);
+  return { byId, phrase, single, foods, own, mem, more: [], moreById: new Map() };
+}
+function addMore(book, rows) { // the long list, only used when the short one has no answer
+  book.more = rows.map(r => ({ id: 'x' + r[0], n: r[1], k: r[2], p: r[3], u: r[4], key: ' ' + keyOf(r[1]) + ' ' }));
+  book.moreById = new Map(book.more.map(f => [f.id, f]));
+}
+const food = (book, id) => book.byId.get(id) || (book.mem.seen || {})[id] || book.moreById.get(id) || null;
+
+function search(book, text, n) {
+  const q = toks(text).filter(w => !SKIP.has(w) && !JOIN.has(w) && !NOT.has(w) && !(w in NUM) && !/^\d/.test(w)).map(stem);
+  if (!q.length) return [];
+  const uses = book.mem.uses || {}, out = [];
+  const rate = (f, names, base) => {
+    let best = 0;
+    for (const nm of names) {
+      const w = nm.split(' ');
+      const hit = q.every((t, i) => w.some(x => x === t || (x.startsWith(t) && (i === q.length - 1 || t.length > 3))));
+      if (hit) best = Math.max(best, 10 - Math.min(6, w.length - q.length) + (w[0].startsWith(q[0]) ? 3 : 0) + (nm === q.join(' ') ? 6 : 0));
+    }
+    if (best) out.push([best + base + Math.min(6, uses[f.id] || 0), f]);
+  };
+  for (const f of book.own) rate(f, [keyOf(f.n)], 5);
+  for (const f of book.foods) rate(f, [keyOf(f.n), ...(f.a || []).map(keyOf)], 2);
+  if (out.length < n) for (const f of book.more) if (q.every((t, i) => f.key.includes(' ' + t + (i < q.length - 1 ? ' ' : '')))) rate(f, [f.key.trim()], -8);
+  if (!out.length && q.length === 1 && q[0].length > 3) {
+    for (const k of book.single) if (near(q[0], k, q[0].length > 7 ? 2 : 1)) out.push([1, food(book, book.phrase.get(k))]);
+  }
+  const seen = new Set();
+  return out.sort((a, b) => b[0] - a[0] || a[1].n.length - b[1].n.length).map(x => x[1]).filter(f => f && !seen.has(f.id) && seen.add(f.id)).slice(0, n);
+}
+
+/* portion for a food from what was said, or from the last time, or the usual one */
+function choosePortion(book, f, said) {
+  const pref = (book.mem.portion || {})[f.id];
+  if (said.g) return { g: said.g, c: 1, u: fmt(said.g) + ' ' + said.gu, free: true };
+  const lab = f.u.map(u => u[0].toLowerCase().split(/[^a-z]+/).map(stem));
+  let i = -1; const want = [said.size, said.unit].filter(Boolean);
+  if (want.length) {
+    i = lab.findIndex(l => want.every(w => l.includes(w)));
+    if (i < 0 && said.unit) i = lab.findIndex(l => l.includes(said.unit));
+    if (i < 0 && said.size) i = lab.findIndex(l => l.includes(said.size));
+    if (i < 0 && said.unit === 'tablespoon') return { g: 15, c: said.c || 1, u: 'tablespoon' };
+    if (i < 0 && said.unit === 'teaspoon') return { g: 5, c: said.c || 1, u: 'teaspoon' };
+  }
+  if (said.c === 0.5 && !want.length) { const h = lab.findIndex(l => l[0] === 'half'); if (h >= 0) return { g: f.u[h][1], c: 1, u: f.u[h][0] }; }
+  if (i < 0 && !want.length && pref) return { g: pref.g, c: said.c || pref.c, u: pref.u };
+  if (i < 0) i = 0;
+  let c = said.c;
+  const n = keyOf(f.n).split(' ').pop();
+  const m = /^(two|three|five|six|eight|ten)\b/.exec(f.u[i][0]);
+  if (!c) c = said.plural && !m && lab[i].includes(n) ? 2 : 1;
+  // "scrambled eggs: two eggs" said with a number
+  if (m && said.c) { const one = f.u[i][1] / NUM[m[1]]; return { g: one * said.c, c: 1, u: (said.c === 1 ? 'one' : fmt2(said.c)) + f.u[i][0].slice(m[1].length) }; }
+  return { g: f.u[i][1], c, u: f.u[i][0] };
+}
+const fmt2 = c => { const w = Math.floor(c), r = Math.round((c - w) * 100) / 100, s = r === 0.5 ? '½' : r === 0.25 ? '¼' : r === 0.75 ? '¾' : r ? String(r).slice(1) : ''; return (w || !s ? String(w) : '') + s; };
+
+/* Reads "two eggs, a slice of bread with butter and a coffee with milk". */
+function read(book, text) {
+  const out = [];
+  const words = Object.keys(NUM).filter(k => NUM[k] >= 1 && k.length > 2).join('|');
+  const clean = text
+    .replace(new RegExp('\\b(\\d+|' + words + ')\\s+and\\s+a\\s+half\\b', 'gi'), (m, a) => String((NUM[a.toLowerCase()] || Number(a)) + 0.5))
+    .replace(/\b(\d+)\s+(\d)\/(\d)\b/g, (m, a, x, y) => String(Number(a) + x / y)).replace(/\b(\d)\/([2-9])\b/g, (m, x, y) => String(Math.round(x / y * 100) / 100))
+    .replace(/(\d)[.,](\d)/g, '$1·$2');
+  for (const seg of clean.split(/[,;\n.!?]+/)) {
+    const raw = plain(seg.replace(/·/g, '.')).replace(/(\d)\s*(g|gr|gram|grams|ml|kg|l)\b/g, '$1 $2').replace(/(\d)\s*[x×]\s*/g, '$1 ').replace(/['’]/g, '').split(/[^a-z0-9.%&½¼¾⅓⅔]+/).filter(Boolean);
+    const w = raw.map(stem);
+    let said = {}, unknown = [], neg = false, i = 0, group = [];
+    const late = () => { // "pasta 200 g": an amount that came after its food
+      const last = out[out.length - 1];
+      if ((said.c || said.g) && last && last.food && group.length && !last.said.c && !last.said.g) { Object.assign(last, line(book, last.food, { ...last.said, ...said }, last.phrase)); said = {}; }
+    };
+    const flush = () => { // words nobody knew: try the whole group once in the long list, else keep them as one open line
+      if (unknown.length) {
+        const all = unknown.join(' '), whole = group.length ? null : search(book, all, 1)[0];
+        if (whole) out.push(line(book, whole, said, all));
+        else if (!group.length) out.push({ phrase: all, food: null, said });
+        else out[out.length - 1].lost = all; // a word after a known food: shown, never dropped without a word
+        said = {};
+      }
+      unknown = []; group = [];
+    };
+    while (i < w.length) {
+      let len = 0, id = null;
+      for (let n = Math.min(6, w.length - i); n > 0 && !id; n--) {
+        const k = w.slice(i, i + n).join(' ');
+        if (n === 1 && (JOIN.has(raw[i]) || SKIP.has(raw[i]) || raw[i] in NUM || NOT.has(raw[i]))) break;
+        if (book.phrase.has(k)) { id = book.phrase.get(k); len = n; }
+      }
+      const t = raw[i], u = UNITALIAS[w[i]] || w[i], next = raw[i + 1];
+      const unitFirst = len === 1 && UNIT[u] && (next === 'of' || (i + 1 < w.length && book.phrase.has(w[i + 1])));
+      if (id && !unitFirst) {
+        const k = w.slice(i, i + len).join(' '); i += len;
+        if (neg) { neg = false; said = {}; unknown = []; continue; }
+        // an unknown word right before a known one: is the pair a dish of its own? ("pumpkin risotto")
+        if (unknown.length) {
+          const f2 = book.more.length ? search(book, [...unknown, k].join(' '), 1)[0] : null;
+          if (f2 && !(f2.id[0] === 'x' && f2.key.trim().split(' ').length > 6)) { out.push(line(book, f2, said, [...unknown, k].join(' '))); unknown = []; group.push(1); said = {}; continue; }
+          unknown = [];
+        }
+        said.plural = said.plural || (raw[i - 1] !== w[i - 1]);
+        const prev = out[out.length - 1];
+        if (group.length && prev && prev.food && prev.end === seg + '|' + (i - len) && !said.c && !said.g && !said.unit) { // two foods side by side: one dish? ("chicken salad")
+          const f2 = search(book, prev.phrase + ' ' + k, 1)[0];
+          if (f2 && keyOf(f2.n).split(' ').length < 6) { out[out.length - 1] = { ...line(book, f2, { ...prev.said, plural: said.plural }, prev.phrase + ' ' + k), end: seg + '|' + i }; said = {}; continue; }
+        }
+        out.push({ ...line(book, food(book, id), said, k), end: seg + '|' + i }); group.push(1); said = {}; continue;
+      }
+      if (JOIN.has(t)) { late(); flush(); i++; continue; }
+      if (NOT.has(t)) { neg = true; i++; continue; }
+      const num = t in FRAC ? FRAC[t] : /^\d+(\.\d+)?[½¼¾⅓⅔]?$/.test(t) ? (parseFloat(t) || 0) + (FRAC[t.slice(-1)] || 0) : t in NUM ? NUM[t] : null;
+      if (num !== null) {
+        if ((next === 'g' || next === 'gr' || next === 'gram' || next === 'grams' || next === 'ml') && num > 0) { said.g = Math.min(num, 3000); said.gu = next === 'ml' ? 'ml' : 'g'; i += 2; }
+        else if ((next === 'kg' || next === 'l') && num > 0) { said.g = Math.min(num * 1000, 3000); said.gu = next === 'l' ? 'ml' : 'g'; i += 2; }
+        else { said.c = t === 'half' && said.c >= 1 && raw[i - 1] !== 'a' && raw[i - 1] !== 'an' ? said.c + 0.5 : (t === 'couple' || t === 'few' || t === 'dozen' || t === 'half' || t === 'quarter') ? num : said.c && num === 1 && t.length < 3 ? said.c : num; i++; }
+        continue;
+      }
+      if (SIZE[t]) { said.size = SIZE[t]; i++; continue; }
+      if (UNIT[u] || u === 'espresso') { said.unit = u; i++; continue; }
+      if (SKIP.has(t) || t.length < 2) { i++; continue; }
+      let slip = null;
+      if (w[i].length > 3) for (const k of book.single) if (near(w[i], k, w[i].length > 7 ? 2 : 1)) { slip = k; break; }
+      if (slip && !neg) { out.push(line(book, food(book, book.phrase.get(slip)), said, w[i])); group.push(1); said = {}; unknown = []; }
+      else if (neg) neg = false; else unknown.push(w[i]);
+      i++;
+    }
+    late(); flush();
+  }
+  return out.filter(x => x.food || x.phrase).slice(0, 20);
+}
+function line(book, f, said, phrase) { const p = choosePortion(book, f, said); return { phrase, food: f, said, g: p.g, c: p.c, u: p.u }; }
+
+/* ---------- entries ---------- */
+let counter = 0;
+const uid = now => (now || Date.now()).toString(36) + '-' + (counter++).toString(36) + Math.random().toString(36).slice(2, 6);
+const kcalOf = (f, g, c) => Math.round(f.k * g * c / 100);
+const protOf = (f, g, c) => Math.round(f.p * g * c / 100);
+function entry(f, g, c, u, now) { return { i: uid(now), n: f.n, k: kcalOf(f, g, c), p: protOf(f, g, c), f: f.id, g: Math.round(g * 10) / 10, c, u, t: now }; }
+function recipeEntry(r, c, now) { return { i: uid(now), n: r.n, k: Math.round(r.k * c), p: Math.round(r.p * c), r: r.id, c, u: 'portion', t: now }; }
+function guessEntry(name, k, p, now) { return { i: uid(now), n: name, k: Math.round(k), p: Math.round(p), e: 1, c: 1, t: now }; }
+/* a rough guess has no protein number of its own: 15 percent of the energy, a usual mixed meal */
+const guessProtein = k => Math.round(k * 0.15 / 4);
+function rescale(e, c, book, recipes) {
+  const f = e.f && food(book, e.f), r = e.r && recipes.find(x => x.id === e.r);
+  if (f) return { ...e, c, k: kcalOf(f, e.g, c), p: protOf(f, e.g, c) };
+  if (r) return { ...e, c, k: Math.round(r.k * c), p: Math.round(r.p * c) };
+  return { ...e, c, k: Math.round(e.k / e.c * c), p: Math.round(e.p / e.c * c) };
+}
+const describe = e => e.u && e.u.startsWith('half ') && e.c === 1 ? e.u : e.e ? 'a guess' : e.r ? (e.c === 1 ? 'one portion' : fmt2(e.c) + ' portions') : !e.u ? '' : /^(\d|half |one |two |three |five |six |eight |ten )/.test(e.u) || e.u === 'g' ? (e.c === 1 ? e.u : fmt2(e.c) + ' × ' + e.u) : fmt2(e.c) + ' ' + (e.c > 1 ? many(e.u) : e.u);
+function many(u) {
+  const [a, ...rest] = u.split(/(?= of )/); // "cube of cheese" becomes "cubes of cheese"
+  const m = /(s|x|sh|ch)$/.test(a) ? (/(ss|x|sh|ch)$/.test(a) ? a + 'es' : a) : /f$/.test(a) && a.endsWith('half') ? a.slice(0, -1) + 'ves' : /[^aeiou]y$/.test(a) ? a.slice(0, -1) + 'ies' : /(tomato|potato)$/.test(a) ? a + 'es' : a + 's';
+  return m + rest.join('');
+}
+
+/* ---------- learning, without any AI ---------- */
+function learn(mem, phrase, e, corrected) {
+  const m = { ...mem };
+  if (e.f) {
+    m.uses = { ...m.uses, [e.f]: ((m.uses || {})[e.f] || 0) + 1 };
+    if (!/^\d/.test(e.u || '')) m.portion = { ...m.portion, [e.f]: { g: e.g, c: e.c, u: e.u } };
+    if (corrected && phrase) m.words = { ...m.words, [phrase]: e.f };
+  }
+  return m;
+}
+const sameKey = e => e.f ? 'f' + e.f + '|' + e.u + '|' + e.c : e.r ? 'r' + e.r + '|' + e.c : 'n' + keyOf(e.n) + '|' + e.k;
+function again(days, slot, day, n) { // what is usually eaten at this meal, newest and most often first
+  const score = new Map(), have = new Set((((days[day] || {})[slot]) || []).map(sameKey));
+  for (let i = 0; i < 60; i++) {
+    const list = (days[addDays(day, -i)] || {})[slot]; if (!list) continue;
+    for (const e of list) { if (!real(e)) continue; const k = sameKey(e), s = score.get(k) || { v: 0, e }; s.v += Math.pow(0.5, i / 14); score.set(k, s); }
+  }
+  return [...score.entries()].filter(([k]) => !have.has(k)).sort((a, b) => b[1].v - a[1].v).slice(0, n).map(x => x[1].e);
+}
+function lastMeal(days, slot, day) { // the whole meal from last time, if it was more than one thing
+  for (let i = 1; i < 15; i++) {
+    const list = (((days[addDays(day, -i)] || {})[slot]) || []).filter(real);
+    if (list.length > 1) return { day: addDays(day, -i), list };
+    if (list.length) return null;
+  }
+  return null;
+}
+const copyEntry = (e, now) => { const c = { ...e, i: uid(now), t: now }; return c; };
+
+/* ---------- weeks ---------- */
+function week(days, set, start) {
+  const list = []; let n = 0, k = 0, p = 0;
+  for (let i = 0; i < 7; i++) {
+    const d = addDays(start, i), t = dayTotals(days[d], set); list.push({ day: d, used: t.used, protein: t.protein, logged: t.logged });
+    if (t.logged) { n++; k += t.used; p += t.protein; }
+  }
+  return { start, days: list, n, kcal: n ? Math.round(k / n) : 0, protein: n ? Math.round(p / n) : 0 };
+}
+
+/* ---------- the file to send or keep ---------- */
+const MARK = '--- for the app, please leave this part as it is ---';
+function exportText(state, from, to, title) {
+  const days = {}; const L = [title, ''];
+  for (const d of Object.keys(state.days).sort()) {
+    if (d < from || d > to) continue;
+    const clean = {}; let any = false;
+    for (const s of SLOTS) { const l = ((state.days[d] || {})[s] || []).filter(real); if (l.length) { clean[s] = l; any = true; } }
+    if (!any) continue; days[d] = clean; const t = dayTotals(clean, state.set);
+    L.push(parseDay(d).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }) + ': ' + fmt(t.used) + ' kcal, ' + t.protein + ' g protein');
+    for (const s of SLOTS) if (clean[s]) L.push('  ' + NAMES[s] + ' (' + fmt(sum(clean[s], 'k')) + '): ' + clean[s].map(e => e.n + (describe(e) ? ', ' + describe(e) : '')).join('; '));
+  }
+  const miss = Object.keys(state.miss || {});
+  if (miss.length) L.push('', 'Words the list did not know: ' + miss.join(', '));
+  const data = { app: 'carafe', v: 1, from, to, set: state.set, days, mem: state.mem, miss: state.miss || {} };
+  return L.join('\n') + '\n\n' + MARK + '\n' + JSON.stringify(data) + '\n';
+}
+const str = (v, n) => typeof v === 'string' ? v.slice(0, n) : '';
+const num = (v, a, b) => typeof v === 'number' && isFinite(v) && v >= a && v <= b ? v : null;
+const safeKey = k => typeof k === 'string' && k.length <= 80 && !['__proto__', 'constructor', 'prototype'].includes(k);
+function cleanEntry(e) {
+  if (!e || typeof e !== 'object') return null;
+  const k = num(e.k, 0, 9999), p = num(e.p, 0, 999), n = str(e.n, 80); if (k === null || p === null || !n) return null;
+  const o = { i: str(e.i, 40) || uid(), n, k: Math.round(k), p: Math.round(p), c: num(e.c, 0.1, 100) || 1, t: num(e.t, 0, 1e14) || 0 };
+  if (e.f) { const g = num(e.g, 0.1, 5000); if (g !== null && safeKey(e.f)) { o.f = str(e.f, 80); o.g = g; } }
+  if (e.r && safeKey(e.r)) o.r = str(e.r, 80);
+  if (e.u) o.u = str(e.u, 40); if (e.e) o.e = 1;
+  return o;
+}
+function cleanFood(f) {
+  const n = str(f && f.n, 80), k = num(f && f.k, 0, 950), p = num(f && f.p, 0, 100), id = str(f && f.id, 80);
+  const u = (Array.isArray(f && f.u) ? f.u : []).slice(0, 6).map(x => Array.isArray(x) && str(x[0], 40) && num(x[1], 0.1, 5000) !== null ? [str(x[0], 40), x[1]] : null).filter(Boolean);
+  return n && k !== null && p !== null && safeKey(id) && id && u.length ? { id, n, k, p, u } : null;
+}
+function cleanSettings(s) {
+  const k = num(s && s.kcal, LIMITS.kcal[0], LIMITS.kcal[1]), p = num(s && s.protein, LIMITS.protein[0], LIMITS.protein[1]); if (k === null || p === null) return null;
+  const sh = s.share || {}, ok = SLOTS.every(x => num(sh[x], 0, k) !== null) && SLOTS.reduce((a, x) => a + sh[x], 0) === k;
+  return { kcal: k, protein: p, share: ok ? { b: sh.b, l: sh.l, d: sh.d, s: sh.s } : suggestShares(k) };
+}
+function cleanMem(m) {
+  const o = { uses: {}, portion: {}, words: {}, own: {}, seen: {} }; m = m && typeof m === 'object' ? m : {};
+  const each = (x, fn) => { if (x && typeof x === 'object') for (const [k, v] of Object.entries(x).slice(0, 3000)) if (safeKey(k)) fn(k, v); };
+  each(m.uses, (k, v) => { if (num(v, 0, 1e6) !== null) o.uses[k] = v; });
+  each(m.portion, (k, v) => { if (v && num(v.g, 0.1, 5000) !== null && num(v.c, 0.1, 100) !== null) o.portion[k] = { g: v.g, c: v.c, u: str(v.u, 40) }; });
+  each(m.words, (k, v) => { if (safeKey(v)) o.words[k] = v; });
+  for (const part of ['own', 'seen']) each(m[part], (k, v) => { const f = cleanFood(v); if (f && f.id === k) o[part][k] = f; });
+  return o;
+}
+function cleanDays(days) {
+  const out = {};
+  if (days && typeof days === 'object') for (const [d, v] of Object.entries(days).slice(0, 5000)) {
+    if (!isDay(d) || !v || typeof v !== 'object') continue; const o = {};
+    for (const s of SLOTS) { const l = (Array.isArray(v[s]) ? v[s] : []).slice(0, 60).map(cleanEntry).filter(Boolean); if (l.length) o[s] = l; }
+    if (Object.keys(o).length) out[d] = o;
+  }
+  return out;
+}
+function importText(text) { // everything in the file is checked again, line by line; nothing is taken over as it is
+  const at = text.lastIndexOf(MARK); if (at < 0 || text.length > 2e7) return null;
+  let d; try { d = JSON.parse(text.slice(at + MARK.length)); } catch (e) { return null; }
+  if (!d || d.app !== 'carafe' || d.v !== 1) return null;
+  const miss = {}; if (d.miss && typeof d.miss === 'object') for (const [k, v] of Object.entries(d.miss).slice(0, 500)) if (safeKey(k) && num(v, 0, 1e6) !== null) miss[k] = v;
+  return { set: cleanSettings(d.set), days: cleanDays(d.days), mem: cleanMem(d.mem), miss };
+}
+function merge(state, file) { // bringing a copy back never removes anything that is on the phone
+  const days = { ...state.days };
+  for (const [d, v] of Object.entries(file.days)) {
+    const o = { ...(days[d] || {}) };
+    for (const s of SLOTS) if (v[s]) { const have = new Set((o[s] || []).map(e => e.i)); o[s] = [...(o[s] || []), ...v[s].filter(e => !have.has(e.i))]; }
+    days[d] = o;
+  }
+  const mem = {}; for (const k of ['uses', 'portion', 'words', 'own', 'seen']) mem[k] = { ...file.mem[k], ...((state.mem || {})[k] || {}) };
+  return { ...state, set: state.set || file.set, days, mem, miss: { ...file.miss, ...(state.miss || {}) } };
+}
+
+const Core = { SLOTS, NAMES, LIMITS, today, addDays, monday, parseDay, isDay, slotNow, suggestShares, setShare, makeSettings, dayTotals, guide, fmt, fmt2, listWords, keyOf, makeBook, addMore, food, search, read, line, choosePortion, entry, recipeEntry, guessEntry, guessProtein, rescale, describe, many, learn, again, lastMeal, copyEntry, week, exportText, importText, merge, cleanSettings, cleanDays, cleanMem, cleanFood, kcalOf, protOf, uid, MARK };
+if (typeof module !== 'undefined' && module.exports) module.exports = Core; else root.Core = Core;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
