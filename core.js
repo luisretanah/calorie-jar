@@ -408,19 +408,21 @@ function week(days, set, start, open) { // open: the day that is still running, 
 }
 
 /* ---------- the file to send or keep ---------- */
+const veil = i => /^w-/.test(i) ? i : 'w-' + Math.floor(dice(i) * 4294967296).toString(36); // the same entry, without the time that an id starts with
 const MARK = '--- for the app, please leave this part as it is ---';
 function exportText(state, from, to, title, whole, like) { // whole: the copy to keep; without it only these days and the unknown words leave the phone
   const days = {}; const L = [title, ''];
   for (const d of Object.keys(state.days).sort()) {
     if (d < from || d > to) continue;
     const clean = {}; let any = false;
-    for (const s of SLOTS) { const l = ((state.days[d] || {})[s] || []).filter(real); if (l.length) { clean[s] = l; any = true; } }
+    for (const s of SLOTS) { const l = ((state.days[d] || {})[s] || []).filter(real); if (l.length) { clean[s] = whole ? l : l.map(({ t, ...e }) => ({ ...e, i: veil(e.i) })); any = true; } }
     if (!any) continue; days[d] = clean; const t = dayTotals(clean, state.set);
     L.push(parseDay(d).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }) + ': ' + fmt(t.used) + ' kcal, ' + t.protein + ' g protein');
     for (const s of SLOTS) if (clean[s]) L.push('  ' + NAMES[s] + ' (' + fmt(sum(clean[s], 'k')) + '): ' + clean[s].map(e => e.n + (describe(e) ? ', ' + describe(e) : '')).join('; '));
   }
   if (like) {
-    for (const s of SLOTS) if (like.meals[s].top.length) L.push((s === 'b' ? '\n' : '') + 'Most often, ' + NAMES[s].toLowerCase() + ': ' + like.meals[s].top.map(x => x.n + ' (' + x.c + ')').join(', '));
+    if (SLOTS.some(s => like.meals[s].top.length)) L.push('', 'In the last four weeks:');
+    for (const s of SLOTS) if (like.meals[s].top.length) L.push('Most often, ' + NAMES[s].toLowerCase() + ': ' + like.meals[s].top.map(x => x.n + ' (' + x.c + ')').join(', '));
     if (like.love.length) L.push('Recipes to love: ' + like.love.join(', ')); if (like.skip.length) L.push('Recipes not to suggest: ' + like.skip.join(', '));
   }
   const miss = Object.keys(state.miss || {});
@@ -480,10 +482,11 @@ function merge(state, file) { // bringing a copy back never removes anything tha
   const days = { ...state.days };
   for (const [d, v] of Object.entries(file.days)) {
     const o = { ...(days[d] || {}) };
-    for (const s of SLOTS) if (v[s]) { const have = new Set((o[s] || []).map(e => e.i)); o[s] = [...(o[s] || []), ...v[s].filter(e => !have.has(e.i))]; }
+    for (const s of SLOTS) if (v[s]) { const have = new Set((o[s] || []).map(e => veil(e.i))); o[s] = [...(o[s] || []), ...v[s].filter(e => !have.has(veil(e.i)))]; }
     days[d] = o;
   }
   const mem = {}; for (const k of ['uses', 'portion', 'words', 'own', 'seen', 'love', 'skip']) mem[k] = { ...file.mem[k], ...((state.mem || {})[k] || {}) };
+  for (const k in mem.love) if (mem.skip[k]) delete mem[((state.mem || {}).love || {})[k] ? 'skip' : 'love'][k]; // never both, and what the phone says wins
   return { ...state, set: state.set || file.set, days, mem, miss: { ...file.miss, ...(state.miss || {}) } };
 }
 

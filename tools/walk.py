@@ -36,7 +36,7 @@ def until(p, js):
         p.wait_for_timeout(50)
     return False
 def put(p, words): p.fill('#what', words); p.wait_for_timeout(460); p.click('.results .main'); p.wait_for_selector('.today')  # a person types slower than this
-used = lambda p, i: int(p.locator('.pour b').nth(i).inner_text().replace(',', ''))
+used = lambda p, i: int(p.locator('.pour').nth(i).get_attribute('aria-label').split(': ')[1].split(' of ')[0])  # the drawn number is still on its way
 shot = os.path.join(tempfile.gettempdir(), 'carafe-photo.png')
 open(shot, 'wb').write(base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAYAAACNMs+9AAAAFUlEQVR42mP8z8BQz0AEYBxVSF+FABJADveWkH6oAAAAAElFTkSuQmCC'))
 
@@ -44,6 +44,7 @@ with sync_playwright() as pw:
     b = getattr(pw, KIND).launch()
     if PART == 'day':
         print('First time')
+        c, p = fresh(b, start=False); p.goto(U + '#/weeks/send'); p.reload(); p.wait_for_selector('h1'); ok('an address from before opens the welcome page, not an error', p.locator('#wk').count() == 1, p.inner_text('h1')); c.close()
         c, p = fresh(b, start=False, user_agent='Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1')
         ok('in iPhone Safari the home screen comes first', 'home screen first' in p.inner_text('h1') and p.locator('#wk').count() == 0)
         p.click('text=Only look around'); p.fill('#wk', '1600'); p.fill('#wp', '90'); p.click('form .main'); p.wait_for_selector('.today'); p.click('.pour.now'); put(p, 'two eggs'); ok('looking around in Safari works', left(p) == 1457, left(p))
@@ -65,6 +66,15 @@ with sync_playwright() as pw:
         p.click('.undo'); ok('undo takes it back', p.locator('.have .row').count() == n); p.wait_for_timeout(460); p.click('.quick .q >> nth=0'); p.click('.quick .q >> nth=3'); p.wait_for_timeout(60); ok('two quick taps on two things add both', p.locator('.have .row').count() == n + 2); p.evaluate('n => { const s = JSON.parse(localStorage["carafe.v1"]); s.days["2026-03-10"].b.length = n; localStorage["carafe.v1"] = JSON.stringify(s); }', n); p.reload(); p.wait_for_selector('.have')
         p.click('.have .line >> nth=1'); p.wait_for_selector('.entry'); p.click('.chips.big >> text="2"'); two = int(p.inner_text('.huge').split('\n')[0]); p.click('.chips.big >> text="1"'); one = int(p.inner_text('.huge').split('\n')[0])
         ok('an amount can be changed later', abs(two - 2 * one) <= 1, (one, two)); p.click('text=Take it out'); p.wait_for_selector('.have'); ok('and taken out', p.locator('.have .row').count() == n - 1); p.click('.undo'); ok('and put back', p.locator('.have .row').count() == n)
+
+        print('The pour')
+        p.goto(U + '#/'); p.click('.pour >> nth=1'); p.wait_for_selector('#what'); lvl = "+document.querySelector('.withglass .glass .juice rect').getAttribute('y')"; y0 = p.evaluate(lvl); p.fill('#what', 'chicken with rice'); p.wait_for_timeout(600); y1 = p.evaluate(lvl); ok('the glass fills while the meal is typed', y1 < y0 - 10, [y0, y1])
+        p.fill('#what', ''); p.wait_for_timeout(600); ok('and empties when the words go', p.evaluate(lvl) == y0); p.fill('#what', 'chicken with rice'); p.wait_for_timeout(600)
+        p.evaluate("window.seen = []; const go = () => { const b = document.querySelectorAll('.pour b')[1]; if (b) seen.push([b.textContent, !!document.querySelector('.glass.lands'), document.querySelector('.carafe .big').textContent]); requestAnimationFrame(go); }; go(); 0")
+        before = p.evaluate("Core.dayTotals(JSON.parse(localStorage['carafe.v1']).days['2026-03-10'], JSON.parse(localStorage['carafe.v1']).set).left"); p.click('.results .main'); p.wait_for_selector('.today'); p.wait_for_timeout(1700); seen = p.evaluate('window.seen'); num = [int(x[0]) for x in seen]
+        ok('the filled glass lands in its place', any(x[1] for x in seen) and not seen[-1][1]); ok('its number counts up from where it was', num[0] == 0 and num == sorted(num) and len(set(num)) > 8, num[:12]); ok('and both end on the exact number', num[-1] == used(p, 1) and int(seen[-1][2].replace(',', '')) == left(p) == before - used(p, 1), seen[-1])
+        p.click('.undo'); p.wait_for_timeout(60); p.click('.pour >> nth=1'); p.wait_for_selector('#what', timeout=400); ok('a tap in the middle of it works at once', True); p.click('.back'); p.wait_for_timeout(1700); ok('and nothing is left half way', p.locator('.pour b').nth(1).inner_text() == '0' and int(p.locator('.carafe .big').first.text_content().replace(',', '')) == left(p))
+        p.emulate_media(reduced_motion='reduce'); p.click('.pour >> nth=1'); put(p, 'chicken with rice'); ok('with less motion the numbers are simply there', p.locator('.pour b').nth(1).inner_text() == str(used(p, 1)) and int(p.locator('.carafe .big').first.text_content().replace(',', '')) == left(p)); p.click('.undo'); p.emulate_media(reduced_motion='no-preference')
 
         print('A dinner out')
         p.goto(U + '#/'); p.click('.pour >> nth=2'); p.click('text=Ate out? Guess'); p.dblclick('text=Big >> nth=0'); p.wait_for_selector('.today'); ok('one tap on a size is enough', used(p, 2) == 850)
@@ -159,6 +169,11 @@ with sync_playwright() as pw:
             for x in paths:
                 p.goto(U + '#/' + x); p.wait_for_timeout(25); found += [x + ': ' + q for q in p.evaluate(look)]
             ok(f'{w} wide: nothing cut off, sideways, or too small to tap', not found, found[:6])
+            p.goto(U + '#/plan'); hit = []
+            for _ in range(8):
+                p.click('text=Another day'); hit += p.evaluate('''() => { const li = [...document.querySelectorAll('.table li')], o = []; li.forEach((a, i) => li.forEach((b, j) => { if (i === j) return; const c = b.querySelector('.plate').getBoundingClientRect(), R = c.width / 2 * 0.98, x = c.left + c.width / 2, y = c.top + c.height / 2;
+                  for (const t of a.querySelectorAll('small, b, .nums')) { const g = document.createRange(); g.selectNodeContents(t); for (const r of g.getClientRects()) if (Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom)) < R) o.push(t.textContent); } })); return o; }''')
+            ok(f'{w} wide: no plate covers a word', not hit, hit[:5])
         for w, h in ((375, 667), (390, 664), (390, 844)):
             p.set_viewport_size({'width': w, 'height': h}); p.goto(U + '#/'); p.wait_for_timeout(80); r = p.evaluate("[document.querySelector('.glasses').getBoundingClientRect().bottom, document.querySelector('.protein').getBoundingClientRect().bottom, document.querySelector('#tabs').getBoundingClientRect().top]"); ok(f'{w}x{h}: the whole day fits on one screen', r[1] <= r[2] + 1, r)
         c.close()

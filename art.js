@@ -30,10 +30,20 @@ function outline(grow) {
   for (let y = 40; y <= 312; y += 4) { const w = half(y) + grow; L.push((160 - w).toFixed(1) + ' ' + y); R.unshift((160 + w).toFixed(1) + ' ' + y); }
   return 'M' + L.join('L') + 'L' + R.join('L') + 'Z';
 }
+/* ---------- one clock for everything that pours: the level goes first, the surface settles after it ---------- */
+const POUR = 850, SETTLE = 1500, still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+function flow(step, wait, sway, pour) { // step gets how far the pour is (0 to 1) and the tilt of the surface; returns a stop
+  if (still()) { step(1, 0); return () => {}; }
+  let raf = 0; const t0 = performance.now() + (wait || 0), len = pour || POUR; step(0, 0);
+  const tick = now => { const t = Math.max(0, now - t0), p = Math.min(1, t / len), end = t >= SETTLE; step(1 - Math.pow(1 - p, 3), end ? 0 : sway * Math.sin(t / 1000 * 11) * Math.exp(-t / 1000 * 3.2)); if (!end) raf = requestAnimationFrame(tick); };
+  raf = requestAnimationFrame(tick); return () => cancelAnimationFrame(raf);
+}
+
 function carafe() {
   const id = uid('c'), clip = id + 'i', liq = id + 'l', wet = id + 'w', dry = id + 'd';
   const liquid = s('rect', { x: 20, width: 280, height: 330, fill: `url(#${liq})` });
   const surface = s('ellipse', { cx: 160, ry: 7, class: 'surface' });
+  const drink = s('g', {}, liquid, surface);
   const wetR = s('rect', { x: 0, width: 320, height: 400 }), dryR = s('rect', { x: 0, y: -10, width: 320 });
   const text = c => s('g', { class: c, 'text-anchor': 'middle' }, s('text', { x: 160, y: 226, class: 'big' }), s('text', { x: 160, y: 254, class: 'cap' }));
   const inWet = text('wet'), inDry = text('dry');
@@ -49,7 +59,7 @@ function carafe() {
       s('linearGradient', { id: id + 'h', x1: 0, x2: 1 }, s('stop', { offset: 0, 'stop-color': '#fff', 'stop-opacity': 0.85 }), s('stop', { offset: 1, 'stop-color': '#fff', 'stop-opacity': 0 }))),
     glow, s('ellipse', { cx: 160, cy: 321, rx: 112, ry: 8, class: 'shade' }),
     s('path', { d: outline(0), class: 'glassfill' }),
-    s('g', { 'clip-path': `url(#${clip})` }, liquid, surface,
+    s('g', { 'clip-path': `url(#${clip})` }, drink,
       s('path', { d: 'M62 196c-8 34-7 70 6 100', class: 'shine wide' }), s('path', { d: 'M254 190c8 30 8 62 0 92', class: 'shine' })),
     s('g', { 'clip-path': `url(#${wet})` }, inWet), s('g', { 'clip-path': `url(#${dry})` }, inDry),
     s('path', { d: outline(0), class: 'glassline' }),
@@ -57,21 +67,19 @@ function carafe() {
     s('path', { d: 'M122 40c-7-5-12-12-13-20 16 5 86 5 102 0-1 8-6 15-13 20', class: 'glassline lip' }),
     s('ellipse', { cx: 160, cy: 20, rx: 51, ry: 6, class: 'glassline rim' }),
     s('g', { class: 'sprig' }, s('path', { d: 'M176 66C182 46 190 30 204 10', class: 'stem' }), leaves.map(l => l[3])));
-  let now = null, raf = 0;
-  const put = (f, n, m) => {
-    const y = levelY(f); now = [f, n, m];
+  let now = null, stop = () => {};
+  const put = (f, n, m, tilt) => {
+    const y = levelY(f); now = [f, n, m]; drink.setAttribute('transform', tilt ? `rotate(${tilt.toFixed(2)} 160 ${y.toFixed(1)})` : '');
     leaves.forEach(([x, z, from, leaf]) => { const k = 0.3 + 0.75 * Math.max(0, Math.min(1, (m - from) * 3)); leaf.setAttribute('transform', `translate(${x} ${z}) scale(${k.toFixed(3)}) translate(${-x} ${-z})`); });
     liquid.setAttribute('y', y); surface.setAttribute('cy', y); surface.setAttribute('rx', f > 0 ? half(Math.min(y, 311)) - 3 : 0);
     wetR.setAttribute('y', y); dryR.setAttribute('height', Math.max(0, y + 10)); glow.setAttribute('opacity', (0.15 + 0.85 * Math.max(0, Math.min(1, f))).toFixed(3));
     for (const g of [inWet, inDry]) g.firstChild.textContent = root.Core.fmt(Math.abs(n));
   };
-  const set = (f, n, cap, quiet, m = 1) => {
+  const set = (f, n, cap, quiet, m = 1, wait = 0) => {
     for (const g of [inWet, inDry]) g.lastChild.textContent = cap;
-    cancelAnimationFrame(raf);
-    if (!now || quiet || matchMedia('(prefers-reduced-motion: reduce)').matches) return put(f, n, m);
-    const [f0, n0, m0] = now, t0 = performance.now();
-    const step = t => { const p = Math.min(1, (t - t0) / 1100), e = 1 - Math.pow(1 - p, 3); put(f0 + (f - f0) * e, Math.round(n0 + (n - n0) * e), m0 + (m - m0) * e); if (p < 1) raf = requestAnimationFrame(step); };
-    raf = requestAnimationFrame(step);
+    stop(); if (!now || quiet || (now[0] === f && now[1] === n)) return put(f, n, m);
+    const [f0, n0, m0] = now, mix = (a, b, p) => a + (b - a) * p;
+    stop = flow((p, tilt) => put(mix(f0, f, p), Math.round(mix(n0, n, p)), mix(m0, m, p), tilt), wait, Math.min(3.2, 1 + Math.abs(f - f0) * 9));
   };
   return { el, set };
 }
@@ -79,21 +87,26 @@ function carafe() {
 /* ---------- a glass: filled to what was used, with a mark at the suggested amount ---------- */
 function glass(used, share, opt) {
   opt = opt || {};
-  const id = uid('g'), MARKED = 0.66, f = Math.max(0, Math.min(1, share > 0 ? used / share * MARKED : used > 0 ? 1 : 0));
-  const H = 78, y0 = 88, y = y0 - f * H, w = v => 23 + (y0 - v) / H * 6, ym = y0 - MARKED * H;
+  const id = uid('g'), MARKED = 0.66, H = 78, y0 = 88, w = v => 23 + (y0 - v) / H * 6, ym = y0 - MARKED * H;
   const shape = 'M10.5 8L16.5 86Q17 91 22 91H58Q63 91 63.5 86L69.5 8';
-  return s('svg', { viewBox: '0 0 80 98', class: 'glass' + (opt.cls ? ' ' + opt.cls : ''), 'aria-hidden': 'true' },
+  const foot = s('ellipse', { cx: 43, cy: 92, rx: 25, ry: 3.4 }), rect = s('rect', { x: -10, width: 100, height: 100, fill: `url(#${id}l)` }), top = s('ellipse', { cx: 40, ry: 2.6, class: 'surface' }), drink = s('g', {}, rect, top), juice = s('g', { 'clip-path': `url(#${id})`, class: 'juice' }, drink);
+  const el = s('svg', { viewBox: '0 0 80 98', class: 'glass' + (opt.cls ? ' ' + opt.cls : ''), 'aria-hidden': 'true' },
     s('defs', {}, s('clipPath', { id }, s('path', { d: shape + 'Z' })), s('linearGradient', { id: id + 'l', x1: 0, y1: 0, x2: 0, y2: 1 }, s('stop', { offset: 0, class: 'q1' }), s('stop', { offset: 1, class: 'q2' }))),
-    s('ellipse', { cx: 43, cy: 92, rx: 25, ry: 3.4, class: f > 0 ? 'puddle' : 'shade' }),
-    s('path', { d: shape + 'Z', class: 'glassfill' }),
-    f > 0 && s('g', { 'clip-path': `url(#${id})`, class: 'juice' }, s('rect', { x: 0, y, width: 80, height: 100, fill: `url(#${id}l)` }), s('ellipse', { cx: 40, cy: y, rx: w(y), ry: 2.6, class: 'surface' })),
+    foot, s('path', { d: shape + 'Z', class: 'glassfill' }), juice,
     share > 0 && !opt.nomark && s('path', { d: `M${40 - w(ym)} ${ym}h9M${40 + w(ym)} ${ym}h-9`, class: 'mark' }),
     s('path', { d: shape, class: 'glassline' }), s('ellipse', { cx: 40, cy: 8, rx: 29.5, ry: 3, class: 'glassline' }), s('path', { d: 'M20 22l3.6 46', class: 'shine' }),
     opt.leaf && s('g', { class: 'mint' }, s('path', { d: 'M58 12C60 6 63 2 67-1', class: 'stem' }), s('path', { d: 'M61 5c-8 0-13-4-15-10 8-1 13 3 15 10z' }), s('path', { d: 'M64 2c3-7 8-10 15-9-2 7-8 10-15 9z' })));
+  const put = (u, tilt) => {
+    const f = Math.max(0, Math.min(1, share > 0 ? u / share * MARKED : u > 0 ? 1 : 0)), y = y0 - f * H; el.at = u;
+    foot.setAttribute('class', f > 0 ? 'puddle' : 'shade'); juice.setAttribute('visibility', f > 0 ? 'visible' : 'hidden'); rect.setAttribute('y', y); top.setAttribute('cy', y); top.setAttribute('rx', w(y)); drink.setAttribute('transform', tilt ? `rotate(${tilt.toFixed(2)} 40 ${y.toFixed(1)})` : '');
+  };
+  let stop = () => {};
+  el.pour = (to, o = {}) => { stop(); const a = el.at; stop = flow((p, tilt) => { put(a + (to - a) * p, tilt); if (o.each) o.each(p); }, o.wait, o.sway === undefined ? 5 : o.sway, o.ms); };
+  put(used); return el;
 }
 
 /* ---------- a tall glass in layers: where the protein comes from ---------- */
-const LAYER = ['#2F8F6B', '#8CC26A', '#F3B13C', '#E58A5B', '#CFE3D2'];
+const LAYER = ['#2A5DA8', '#7FB2E0', '#FF9A5C', '#F7C6D3', '#D3E3F2'];
 function layers(shares) { // shares: numbers that add up to 1, the biggest at the bottom
   const id = uid('y'), y0 = 226, H = 176, w = y => 34 + (y0 - y) / H * 12, all = [], at = []; let y = y0 + 4;
   shares.forEach((q, i) => { const b = y; y = i === shares.length - 1 ? y0 - H : Math.max(y0 - H, y - q * H); at.push((b + y) / 2); all.push(s('path', { d: `M0 ${y}q30 ${i % 2 ? 6 : -6} 60 0t60 0V${b + 8}H0Z`, fill: LAYER[i] })); });
@@ -194,5 +207,5 @@ const ICON = {
   back: ['M15 5l-7 7 7 7'], next: ['M9 5l7 7-7 7'], plus: ['M12 5v14M5 12h14'], minus: ['M5 12h14'], camera: ['M4 8.500h3.500L9 6h6l1.500 2.500H20V19H4z', 'M12 16.500a3.300 3.300 0 1 0 0-6.600 3.300 3.300 0 0 0 0 6.600z'], guess: ['M12 19.500a7.500 7.500 0 1 0 0-15 7.500 7.500 0 0 0 0 15z', 'M9.500 10a2.500 2.500 0 1 1 3.600 2.300c-.8.400-1.100.900-1.100 1.700M12 16.300v.1'], bowl: ['M4 12h16a8 8 0 0 1-16 0z', 'M12 8.500V4M8.500 8.500L7 5.500M15.500 8.500L17 5.500'], close: ['M6 6l12 12M18 6L6 18'], leaf: ['M5 19C5 9 11 5 20 4.500 20 14 15 19 5 19z', 'M5 19L14 10.500'], share: ['M12 15V4M8 7.500L12 3.500l4 4', 'M6 11.500v8.500h12v-8.500'], check: ['M5 12.500l4.500 4.500L19 7.500'], mic: ['M12 14.500a3 3 0 0 0 3-3V6.500a3 3 0 0 0-6 0v5a3 3 0 0 0 3 3z', 'M6 11.500a6 6 0 0 0 12 0M12 17.500V20.500'], packet: ['M6 4h12v16H6z', 'M9 8.500v7M11.500 8.500v7M15 8.500v7'], sliders: ['M4 8h9M17 8h3M4 16h3M11 16h9', 'M15 10a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM9 18a2 2 0 1 0 0-4 2 2 0 0 0 0 4z'], box: ['M4 8l8-4 8 4v8l-8 4-8-4z', 'M4 8l8 4 8-4M12 12v8'], in: ['M12 3.500V14M8 10.500l4 4 4-4', 'M5 13.500v6.500h14v-6.500'], info: ['M12 20a8 8 0 1 0 0-16 8 8 0 0 0 0 16z', 'M12 11v5M12 8v.1'],
 };
 const icon = n => s('svg', { viewBox: '0 0 24 24', class: 'i', 'aria-hidden': 'true' }, ICON[n].map(d => s('path', { d })));
-root.Art = { s, carafe, glass, layers, label, plate, icon };
+root.Art = { s, flow, still, carafe, glass, layers, label, plate, icon };
 })(globalThis);

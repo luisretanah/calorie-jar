@@ -112,25 +112,33 @@ function limitNote(k, p) {
 
 /* ---------- today ---------- */
 let main = null; // the carafe stays the same drawing, so it can pour
+let levels = null; // what the glasses showed last: the next pour starts there
+let cup = null; // the glass on the meal page, on its way back to its place on the day
 function Today(d) {
   const set = state.set, t = C.dayTotals(dayOf(d), set), isT = d === today(), sl = C.slotNow(now());
   if (!main) main = A.carafe();
-  main.set(t.left / set.kcal, t.left, t.left < 0 ? 'over today' : isT ? 'left today' : 'left that day', main.day !== d, Math.min(1, t.protein / set.protein)); main.day = d;
+  const was = levels && levels.day === d ? levels : null, poured = was && C.SLOTS.some(s => was[s] !== t.meals[s].k), comes = poured && cup && cup.d === d && was[cup.s] !== t.meals[cup.s].k ? cup : null, hold = comes ? 240 : 0; cup = comes;
+  main.set(t.left / set.kcal, t.left, t.left < 0 ? 'over today' : isT ? 'left today' : 'left that day', main.day !== d, Math.min(1, t.protein / set.protein), hold); main.day = d;
+  const live = levels = { day: d, protein: was ? was.protein : t.protein }; for (const s of C.SLOTS) live[s] = was ? was[s] : t.meals[s].k;
   const arrow = (to, ic, label, off) => off ? h('span', { cls: 'arrow off' }) : h('a', { cls: 'arrow', href: '#/' + dayPath(to), 'aria-label': label }, A.icon(ic));
-  const pp = Math.min(1, t.protein / set.protein), fill = h('i'); fill.style.transform = 'scaleX(' + pp + ')';
+  const fill = h('i'), grams = h('b'), protein = p => { live.protein = p; fill.style.transform = 'scaleX(' + Math.min(1, p / set.protein) + ')'; grams.textContent = String(Math.round(p)); }, p0 = live.protein; protein(p0);
+  if (p0 !== t.protein) A.flow(k => protein(k === 1 ? t.protein : p0 + (t.protein - p0) * k), hold, 0);
+  const glassOf = (s, m) => { const from = live[s], b = h('b', {}, C.fmt(from)), g = A.glass(comes && comes.s === s ? comes.u : from, m.share); if (comes && comes.s === s) comes.g = g;
+    if (from !== m.k) g.pour(m.k, { wait: hold, each: p => { live[s] = p === 1 ? m.k : from + (m.k - from) * p; b.textContent = C.fmt(Math.round(live[s])); } }); return [g, b]; };
+  const guide = h('p', { cls: 'guide' }, C.guide(t, set, now(), isT)); if (poured && !A.still()) guide.animate([{ opacity: 0 }, { opacity: 0, offset: 0.6 }, { opacity: 1 }], hold + 950); // the sentence comes last
   const wait = C.SLOTS.filter(s => t.meals[s].photo), offer = isT && Offer(d, t);
   return h('section', { cls: 'today' + (offer ? ' offers' : '') },
     h('header', { cls: 'dayhead' }, arrow(C.addDays(d, -1), 'back', 'The day before'), h('h1', {}, dayName(d), h('small', {}, dateText(d))), arrow(C.addDays(d, 1), 'next', 'The day after', isT)),
     h('div', { cls: 'hero' }, main.el, h('p', { cls: 'vh' }, C.fmt(Math.abs(t.left)) + (t.left < 0 ? ' calories over' : ' calories left') + ' of ' + C.fmt(set.kcal))),
-    h('p', { cls: 'guide' }, C.guide(t, set, now(), isT)),
+    guide,
     !keeps() && btn('waiting', null, () => { state.look = false; state.set = null; render(); }, A.icon('info'), 'Only looking around: nothing is kept'),
     wait.length > 0 && h('a', { cls: 'waiting', href: '#/meal/' + d + '/' + wait[0] }, A.icon('camera'), 'A photo is waiting for ' + C.listWords(wait.map(s => C.NAMES[s].toLowerCase()))),
     h('div', { cls: 'glasses' }, C.SLOTS.map(s => {
-      const m = t.meals[s];
+      const m = t.meals[s], [g, b] = glassOf(s, m);
       return h('a', { cls: 'pour' + (isT && s === sl ? ' now' : ''), href: '#/meal/' + d + '/' + s, 'aria-label': C.NAMES[s] + ': ' + m.k + ' of about ' + m.share + '. Add food.' },
-        h('span', { cls: 'gl' }, A.glass(m.k, m.share), !m.has && h('span', { cls: 'add' }, A.icon('plus'))), h('b', {}, C.fmt(m.k)), h('span', { cls: 'of' }, 'of ' + C.fmt(m.share)), h('span', { cls: 'nm' }, C.NAMES[s]));
+        h('span', { cls: 'gl' }, g, !m.has && h('span', { cls: 'add' }, A.icon('plus'))), b, h('span', { cls: 'of' }, 'of ' + C.fmt(m.share)), h('span', { cls: 'nm' }, C.NAMES[s]));
     })),
-    h('div', { cls: 'protein' }, A.icon('leaf'), h('span', {}, 'Protein'), h('span', { cls: 'bar' }, fill), h('span', { cls: 'val' }, h('b', {}, String(t.protein)), ' of ' + set.protein + ' g')),
+    h('div', { cls: 'protein' }, A.icon('leaf'), h('span', {}, 'Protein'), h('span', { cls: 'bar' }, fill), h('span', { cls: 'val' }, grams, ' of ' + set.protein + ' g')),
     offer);
 }
 /* One offer for the next meal, never a list: what was planned, the usual breakfast, or a dish that fits what is left. */
@@ -165,15 +173,17 @@ const STARTERS = { // until there is a history: a drink, a few plain staples, no
   d: ['chicken-breast', 'boiled-potatoes', 'salmon', 'mixed-salad', 'spaghetti-bolognese', 'mixed-bread', 'broccoli', 'rice', 'cheese-omelet', 'red-wine'],
   s: ['apple', 'coffee-with-milk', 'natural-yogurt', 'banana', 'dark-chocolate', 'almonds', 'cappuccino', 'mandarin', 'cookie', 'carrot'] };
 function Meal(d, s) {
-  const list = listOf(d, s), t = C.dayTotals(dayOf(d), state.set), m = t.meals[s], dk = d + s, results = h('div', { cls: 'results' }), rest = h('div');
+  const list = listOf(d, s), t = C.dayTotals(dayOf(d), state.set), m = t.meals[s], dk = d + s, results = h('div', { cls: 'results' }), rest = h('div'), old = view.querySelector('.withglass .glass'), glass = A.glass(old && old.of === dk ? old.at : m.k, m.share); glass.of = dk;
   const input = h('textarea', { id: 'what', rows: 2, maxlength: 600, enterkeyhint: 'done', autocapitalize: 'none', autocomplete: 'off', placeholder: { b: 'two eggs, toast with butter, coffee with milk', l: 'chicken with rice and salad', d: 'pasta bolognese, a glass of wine', s: 'an apple and a cappuccino' }[s], value: state.draft[dk] || '', on: { input: () => { state.draft[dk] = input.value; if (!input.value) delete state.draft[dk]; save(); draw(); } } });
   const rows = () => C.read(book, input.value).map((r, i) => {
     const e = edits[r.phrase + '#' + i]; if (!e) return { ...r, key: r.phrase + '#' + i };
     const f = e.id ? C.food(book, e.id) : r.food; return { ...r, food: f, g: e.g || r.g, c: e.c || r.c, u: e.u || r.u, fixed: !!e.id, key: r.phrase + '#' + i };
   });
   const edit = (r, x) => { edits[r.key] = { ...(edits[r.key] || {}), g: r.g, c: r.c, u: r.u, ...x }; draw(); };
+  let goal = glass.at;
   function draw() {
     const rs = input.value.trim() ? rows() : []; rest.hidden = !!input.value.trim();
+    const sofar = m.k + rs.reduce((a, r) => a + (r.food ? C.kcalOf(r.food, r.g, r.c) : 0), 0); if (sofar !== goal) { goal = sofar; glass.pour(sofar, { ms: 420, sway: 3 }); } // it fills while the meal is typed
     if (!rs.length) { results.replaceChildren(); return; }
     const known = rs.filter(r => r.food), total = known.reduce((a, r) => a + C.kcalOf(r.food, r.g, r.c), 0), solo = rs.length === 1 && !/\d/.test(input.value) && !edits[rs[0].key];
     results.replaceChildren(h('ul', { cls: 'rows' }, rs.map(r => Row(r, solo && known.length === 1 || openRow === r.key))),
@@ -214,7 +224,7 @@ function Meal(d, s) {
     h('h2', {}, 'Other ways'),
     h('div', { cls: 'ways' }, h('a', { href: '#/guess/' + d + '/' + s }, A.icon('guess'), 'Ate out? Guess'), h('label', {}, A.icon('camera'), 'Photo for later', h('input', { type: 'file', accept: 'image/*', capture: 'environment', cls: 'vh', on: { change: ev => takePhoto(ev.target, d, s) } })), h('a', { href: '#/recipes/' + s + '/' + d }, A.icon('bowl'), 'A recipe'), h('a', { href: '#/packet/' + d + '/' + s }, A.icon('packet'), 'From a packet')));
   draw();
-  return h('section', { cls: 'meal' }, h('header', { cls: 'head withglass' }, back(dayPath(d), dayName(d)), h('h1', {}, C.NAMES[s]), h('p', { cls: 'sub' }, m.has ? C.fmt(m.k) + ' of about ' + C.fmt(m.share) + ', with ' + m.p + ' g of protein' : 'About ' + C.fmt(m.share) + ', with ' + m.pShare + ' g of protein'), A.glass(m.k, m.share)),
+  return h('section', { cls: 'meal' }, h('header', { cls: 'head withglass' }, back(dayPath(d), dayName(d)), h('h1', {}, C.NAMES[s]), h('p', { cls: 'sub' }, m.has ? C.fmt(m.k) + ' of about ' + C.fmt(m.share) + ', with ' + m.p + ' g of protein' : 'About ' + C.fmt(m.share) + ', with ' + m.pShare + ' g of protein'), glass),
     h('div', { cls: 'say' }, h('label', { for: 'what' }, 'What did you have?'), input, h('p', { cls: 'hint' }, A.icon('mic'), 'Type it, or tap the microphone on your keyboard and say it.')), results, rest);
 }
 /* A double tap acts once, also when the first tap has already put another button under the finger.
@@ -359,7 +369,7 @@ function Weeks() {
     h('p', { cls: 'soft center small' }, 'The mark is ' + C.fmt(set.kcal) + '. A leaf means your protein was in it.'), h('p', { cls: 'guide' }, say),
     old.length > 0 && h('h2', {}, 'Before that'), old.length > 0 && h('ul', { cls: 'old' }, old.map(o => h('li', {}, h('span', { cls: 'rng' }, range(o.start)), h('span', { cls: 'bars' }, o.days.map(x => { const i = h('i', { cls: x.logged ? '' : 'none' }); if (leafy(x)) i.append(h('u')); i.style.height = (x.logged ? Math.max(8, Math.min(100, x.used / set.kcal * 66)) : 6) + '%'; return h('a', { href: '#/' + dayPath(x.day), 'aria-label': dateText(x.day) + ': ' + (x.logged ? C.fmt(x.used) : 'nothing written down') }, i); })), h('span', { cls: 'avg' }, o.n ? [h('b', {}, C.fmt(o.kcal)), h('small', {}, o.protein + ' g protein')] : h('small', {}, 'a quiet week'))))),
     h('a', { cls: 'learned', href: '#/tastes' }, A.layers([0.4, 0.25, 0.15, 0.2]).el, h('span', {}, h('b', {}, 'What Carafe has learned'), h('span', {}, 'What you eat most, and where your protein comes from.')), A.icon('next')),
-    h('div', { cls: 'sharebox' }, h('h2', {}, 'Send your week'), h('p', {}, 'One file with the last 7 days and their totals, what you have most often, the recipes you love or do not want, and every word Carafe did not know so far. Better recipes and foods come from it. You choose who gets it. Your photos and your targets stay here.'), btn('main', null, once(() => shareFile(C.addDays(t, -6), t, 'My last 7 days', 'week')), A.icon('share'), 'Send my last 7 days'),
+    h('div', { cls: 'sharebox' }, h('h2', {}, 'Send your week'), h('p', {}, 'One file with the last 7 days and their totals, what you had most often in the last four weeks, the recipes you love or do not want, and every word Carafe did not know so far. Better recipes and foods come from it. You choose who gets it. Your photos and your targets stay here.'), btn('main', null, once(() => shareFile(C.addDays(t, -6), t, 'My last 7 days', 'week')), A.icon('share'), 'Send my last 7 days'),
       h('details', {}, h('summary', {}, 'Look at it first'), h('pre', {}, weekText(t).split(C.MARK)[0].trim()))),
     h('nav', { cls: 'menu', 'aria-label': 'More' }, h('a', { href: '#/numbers' }, A.icon('sliders'), 'My numbers', A.icon('next')), btn('', null, once(() => shareFile('0000-00-00', '9999-99-99', 'Everything in Carafe', 'copy')), A.icon('box'), 'Keep a copy of everything', A.icon('next')), btn('', null, pickCopy, A.icon('in'), 'Bring a copy back', A.icon('next')), h('a', { href: '#/about' }, A.icon('info'), 'About Carafe', A.icon('next'))));
 }
@@ -398,6 +408,7 @@ function About() {
 /* ---------- drawing the screen ---------- */
 let lastPath = null;
 function render(stay) {
+  const g = view.querySelector('.withglass .glass'), at = g && g.getBoundingClientRect(); cup = g && at.bottom > 20 && at.top < innerHeight ? { d: g.of.slice(0, 10), s: g.of.slice(10), u: g.at, at } : null;
   const y = scrollY, [a, b, c, d] = route(), path = location.hash; if (a !== 'about') sure = false; let el, tab = 'today';
   if (path !== lastPath) { edits = {}; openRow = null; }
   if (!state.set) { el = Welcome(); tab = null; }
@@ -408,8 +419,14 @@ function render(stay) {
   else el = Today(today());
   view.replaceChildren(el); tabs.hidden = !tab;
   tabs.replaceChildren(...[['today', '', 'Today'], ['recipes', 'recipes', 'Recipes'], ['weeks', 'weeks', 'Weeks']].map(([k, p, n]) => h('a', { href: '#/' + p, cls: k === tab ? 'on' : '', 'aria-current': k === tab ? 'page' : null }, A.icon(k), h('span', {}, n))));
-  if (stay) scrollTo(0, y); else if (a === 'weeks' && b === 'send' && path !== lastPath) $('.sharebox').scrollIntoView({ block: 'center' }); else if (path !== lastPath) { scrollTo(0, 0); if (lastPath !== null) view.focus({ preventScroll: true }); }
-  lastPath = path;
+  if (stay) scrollTo(0, y); else if (a === 'weeks' && b === 'send' && path !== lastPath && $('.sharebox')) $('.sharebox').scrollIntoView({ block: 'center' }); else if (path !== lastPath) { scrollTo(0, 0); if (lastPath !== null) view.focus({ preventScroll: true }); }
+  lastPath = path; land();
+}
+/* The glass that was just filled is the one that lands in its place: same glass, shorter way than a new screen. */
+function land() {
+  const c = cup; cup = null; if (!c || !c.g || !c.g.isConnected || A.still()) return;
+  const b = c.g.getBoundingClientRect(); if (!b.width) return; c.g.classList.add('lands');
+  c.g.animate([{ transform: `translate(${c.at.left - b.left}px, ${c.at.top - b.top}px) scale(${c.at.width / b.width})` }, { transform: 'none' }], { duration: 340, easing: 'cubic-bezier(0.3, 0.9, 0.3, 1)' }).finished.catch(() => {}).then(() => c.g.classList.remove('lands'));
 }
 addEventListener('hashchange', () => render());
 let shown = today();

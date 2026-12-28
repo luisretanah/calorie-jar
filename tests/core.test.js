@@ -221,3 +221,19 @@ test('a meal that is not written down comes before anything free', () => {
 test('the running day is shown but not averaged', () => {
   const w = C.week({ '2026-12-28': { b: [e(100)] }, '2026-12-29': { b: [e(1000)] } }, mid, '2026-12-28', '2026-12-29'); assert.equal(w.n, 1); assert.equal(w.kcal, 100); assert.equal(w.days[1].used, 1000);
 });
+test('the week to send holds no clock times, and comes back without doubling', () => {
+  const T = new Date(2026, 11, 27, 21, 43, 12).getTime(), days = { '2026-12-27': { d: [{ ...C.guessEntry('Pizza', 900, 30, T) }] } }, st = { set: mid, days, mem: {}, miss: {} };
+  const t = C.exportText(st, back(6), D0, 'x', false, C.likes(days, {}, R, D0)), e = JSON.parse(t.split(C.MARK)[1]).days['2026-12-27'].d[0];
+  assert.equal(e.t, undefined); assert.match(e.i, /^w-[a-z0-9]+$/); assert.ok(!t.includes(T.toString(36)) && !t.includes(String(T)));
+  const once = C.merge(st, C.importText(t)); assert.equal(once.days['2026-12-27'].d.length, 1);
+  const empty = C.merge({ set: mid, days: {}, mem: {}, miss: {} }, C.importText(t)), full = C.exportText(st, '0000-00-00', '9999-99-99', 'x', true); assert.equal(empty.days['2026-12-27'].d.length, 1);
+  assert.equal(C.merge(empty, C.importText(full)).days['2026-12-27'].d.length, 1); assert.equal(C.importText(full).days['2026-12-27'].d[0].t, T, 'the copy to keep stays whole');
+});
+test('nobody\'s week or copy lies in this folder', () => {
+  const root = path.join(__dirname, '..'), bad = [], look = d => { for (const x of fs.readdirSync(d, { withFileTypes: true })) { if (x.name === '.git' || x.name === 'node_modules') continue; const f = path.join(d, x.name); if (x.isDirectory()) look(f); else if (/^carafe-(week|copy)/.test(x.name) || new RegExp(C.MARK + '\\s*\\{').test(fs.readFileSync(f, 'utf8'))) bad.push(x.name); } }; look(root);
+  assert.deepEqual(bad, []); assert.match(fs.readFileSync(path.join(root, '.gitignore'), 'utf8'), /^carafe-\*\.txt$/m);
+});
+test('a recipe is never loved and unwanted at once, and the phone decides', () => {
+  const f = m => ({ days: {}, mem: { uses: {}, portion: {}, words: {}, own: {}, seen: {}, love: {}, skip: {}, ...m }, miss: {}, set: null }), go = (phone, file) => { const m = C.merge({ set: mid, days: {}, mem: phone, miss: {} }, f(file)).mem; return [Object.keys(m.love), Object.keys(m.skip)]; };
+  assert.deepEqual(go({ love: { edamame: 1 } }, { skip: { edamame: 1 } }), [['edamame'], []]); assert.deepEqual(go({ skip: { edamame: 1 } }, { love: { edamame: 1 } }), [[], ['edamame']]); assert.deepEqual(go({}, { love: { edamame: 1 }, skip: { edamame: 1 } }), [[], ['edamame']]);
+});
