@@ -125,3 +125,14 @@ test('the offline copy holds every file the page needs', () => {
   const need = [...html.matchAll(/(?:src|href)="([^"]+)"/g)].map(m => m[1]).concat([...read('app.js').matchAll(/get\('([^']+)'\)/g)].map(m => m[1]));
   for (const f of need) assert.ok(files.includes(f), f + ' is missing offline');
 });
+
+test('spoken text has no commas, and no word disappears', () => {
+  const b = book(), says = s => C.read(b, s).map(r => (r.food ? r.food.n : '?') + (r.lost ? ' (' + r.lost + ')' : ''));
+  assert.deepEqual(says('two eggs toast with butter coffee with milk'), ['Boiled egg', 'Toast', 'Butter', 'Coffee with milk']);
+  assert.deepEqual(says('rice beans plantain fried egg'), ['Rice', 'Black beans', 'Plantain', 'Fried egg']);
+  assert.deepEqual(says('tuna sandwich'), ['Tuna sandwich']); assert.deepEqual(says('egg salad'), ['Egg salad']);
+  assert.deepEqual(says('rice blorp plantain'), ['Rice (blorp)', 'Plantain']); assert.deepEqual(says('blorp rice'), ['Rice (blorp)']);
+  assert.deepEqual(says('rice blorp plantain zork'), ['Rice (blorp)', 'Plantain (zork)']);
+  assert.equal(C.read(b, 'one egg and a half')[0].c, 1.5); assert.equal(C.read(b, 'a banana and a half, an apple')[0].c, 1.5);
+  assert.deepEqual(says('zwei scheiben brot mit butter'), ['Mixed bread', 'Butter']); assert.equal(C.read(b, 'zwei scheiben brot mit butter')[0].c, 2);
+});

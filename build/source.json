@@ -1049,6 +1049,11 @@
 "kcal": 216.0,
 "protein": 21.82
 },
+"f27550735": {
+"name": "Tuna salad sandwich on wheat",
+"kcal": 217.0,
+"protein": 10.52
+},
 "f27564000": {
 "name": "Hot dog sandwich, NFS, on white bun",
 "kcal": 296.0,
@@ -1068,6 +1073,11 @@
 "name": "Egg, whole, fried, NS as to fat",
 "kcal": 185.0,
 "protein": 11.58
+},
+"f32103015": {
+"name": "Egg salad, made with light mayonnaise",
+"kcal": 172.0,
+"protein": 9.97
 },
 "f32130020": {
 "name": "Egg omelet or scrambled egg, made with butter",

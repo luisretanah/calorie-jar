@@ -68,13 +68,13 @@ function guide(t, set, now, isToday) {
 }
 
 /* ---------- words ---------- */
-const NUM = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, twelve: 12, dozen: 12, half: 0.5, quarter: 0.25, couple: 2, few: 3, double: 2 };
+const NUM = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, twelve: 12, dozen: 12, half: 0.5, quarter: 0.25, couple: 2, few: 3, double: 2, ein: 1, eine: 1, zwei: 2, drei: 3 };
 const FRAC = { '½': 0.5, '¼': 0.25, '¾': 0.75, '⅓': 1 / 3, '⅔': 2 / 3 };
-const JOIN = new Set(['and', 'with', 'plus', 'then', 'also', 'on', 'in', 'or', '&']);
-const SKIP = new Set(['of', 'the', 'some', 'i', 'had', 'ate', 'drank', 'my', 'for', 'was', 'were', 'it', 'about', 'around', 'maybe', 'little', 'bit', 'homemade', 'fresh', 'warm', 'cold', 'today', 'breakfast', 'lunch', 'dinner', 'snack', 'just', 'x', 'at', 'to', 'from', 'more', 'another', 'plain', 'normal', 'regular', 'eat', 'eaten', 'have', 'having', 'didnt', 'much', 'only', 'really', 'very', 'like', 'drink', 'so', 'we', 'me', 'this', 'that', 'morning', 'evening', 'night', 'yes', 'ok', 'um', 'uh', 'delicious', 'nice', 'good']);
-const NOT = new Set(['no', 'without', 'not']);
+const JOIN = new Set(['and', 'with', 'plus', 'then', 'also', 'on', 'in', 'or', '&', 'und', 'mit']);
+const SKIP = new Set(['of', 'the', 'some', 'i', 'had', 'ate', 'drank', 'my', 'for', 'was', 'were', 'it', 'about', 'around', 'maybe', 'little', 'bit', 'homemade', 'fresh', 'warm', 'cold', 'today', 'breakfast', 'lunch', 'dinner', 'snack', 'just', 'x', 'at', 'to', 'from', 'more', 'another', 'plain', 'normal', 'regular', 'eat', 'eaten', 'have', 'having', 'didnt', 'much', 'only', 'really', 'very', 'like', 'drink', 'so', 'we', 'me', 'this', 'that', 'morning', 'evening', 'night', 'yes', 'ok', 'um', 'uh', 'delicious', 'nice', 'good', 'leftover', 'leftovers', 'organic', 'crispy', 'spicy', 'tasty', 'steamed', 'cooked', 'grilled', 'hot']);
+const NOT = new Set(['no', 'without', 'not', 'ohne']);
 const UNIT = { slice: 1, piece: 1, cup: 1, glass: 1, bowl: 1, plate: 1, handful: 1, tablespoon: 1, teaspoon: 1, scoop: 1, can: 1, bottle: 1, portion: 1, pot: 1, bar: 1, row: 1, mug: 1, ball: 1, layer: 1, splash: 1, spoonful: 1, leg: 1, bag: 1, cone: 1, roll: 1 };
-const UNITALIAS = { tbsp: 'tablespoon', tbs: 'tablespoon', tsp: 'teaspoon', spoon: 'tablespoon', spoonful: 'tablespoon', pc: 'piece', pcs: 'piece', serving: 'portion', container: 'pot', tub: 'pot', dish: 'plate', mug: 'cup', tin: 'can', shot: 'espresso' };
+const UNITALIAS = { tbsp: 'tablespoon', tbs: 'tablespoon', tsp: 'teaspoon', spoon: 'tablespoon', spoonful: 'tablespoon', pc: 'piece', pcs: 'piece', serving: 'portion', container: 'pot', tub: 'pot', dish: 'plate', scheibe: 'slice', scheiben: 'slice', mug: 'cup', tin: 'can', shot: 'espresso' };
 const SIZE = { small: 'small', big: 'large', large: 'large', medium: 'medium', thick: 'thick', thin: 'thin', mini: 'small', huge: 'large' };
 const plain = s => s.toLowerCase().replace(/ß/g, 'ss').normalize('NFKD').replace(/[\u0300-\u036f]/g, '');
 function stem(w) {
@@ -165,18 +165,21 @@ function choosePortion(book, f, said) {
 }
 const fmt2 = c => { const w = Math.floor(c), r = Math.round((c - w) * 100) / 100, s = r === 0.5 ? '½' : r === 0.25 ? '¼' : r === 0.75 ? '¾' : r ? String(r).slice(1) : ''; return (w || !s ? String(w) : '') + s; };
 
+const DISH = new Set(['sandwich', 'salad', 'burger', 'soup', 'pie', 'pudding', 'wrap', 'taco', 'burrito', 'curry', 'stew', 'risotto', 'casserole', 'omelet', 'cake', 'muffin', 'cookie', 'smoothie', 'noodle']);
+
 /* Reads "two eggs, a slice of bread with butter and a coffee with milk". */
 function read(book, text) {
   const out = [];
   const words = Object.keys(NUM).filter(k => NUM[k] >= 1 && k.length > 2).join('|');
   const clean = text
     .replace(new RegExp('\\b(\\d+|' + words + ')\\s+and\\s+a\\s+half\\b', 'gi'), (m, a) => String((NUM[a.toLowerCase()] || Number(a)) + 0.5))
+    .replace(/\b(an?|one|two|three)\s+([a-z]+)\s+and\s+a\s+half\s*(?=$|[,;.\n])/gi, (m, a, x) => (NUM[a.toLowerCase()] + 0.5) + ' ' + x) // "an egg and a half"
     .replace(/\b(\d+)\s+(\d)\/(\d)\b/g, (m, a, x, y) => String(Number(a) + x / y)).replace(/\b(\d)\/([2-9])\b/g, (m, x, y) => String(Math.round(x / y * 100) / 100))
     .replace(/(\d)[.,](\d)/g, '$1·$2');
   for (const seg of clean.split(/[,;\n.!?]+/)) {
     const raw = plain(seg.replace(/·/g, '.')).replace(/(\d)\s*(g|gr|gram|grams|ml|kg|l)\b/g, '$1 $2').replace(/(\d)\s*[x×]\s*/g, '$1 ').replace(/['’]/g, '').split(/[^a-z0-9.%&½¼¾⅓⅔]+/).filter(Boolean);
     const w = raw.map(stem);
-    let said = {}, unknown = [], neg = false, i = 0, group = [];
+    let said = {}, unknown = [], neg = false, i = 0, group = [], before = '';
     const late = () => { // "pasta 200 g": an amount that came after its food
       const last = out[out.length - 1];
       if ((said.c || said.g) && last && last.food && group.length && !last.said.c && !last.said.g) { Object.assign(last, line(book, last.food, { ...last.said, ...said }, last.phrase)); said = {}; }
@@ -186,7 +189,7 @@ function read(book, text) {
         const all = unknown.join(' '), whole = group.length ? null : search(book, all, 1)[0];
         if (whole) out.push(line(book, whole, said, all));
         else if (!group.length) out.push({ phrase: all, food: null, said });
-        else out[out.length - 1].lost = all; // a word after a known food: shown, never dropped without a word
+        else out[out.length - 1].lost = [out[out.length - 1].lost, all].filter(Boolean).join(', '); // a word after a known food: shown, never dropped without a word
         said = {};
       }
       unknown = []; group = [];
@@ -207,15 +210,17 @@ function read(book, text) {
         if (unknown.length) {
           const f2 = book.more.length ? search(book, [...unknown, k].join(' '), 1)[0] : null;
           if (f2 && !(f2.id[0] === 'x' && f2.key.trim().split(' ').length > 6)) { out.push(line(book, f2, said, [...unknown, k].join(' '))); unknown = []; group.push(1); said = {}; continue; }
+          if (group.length) out[out.length - 1].lost = [out[out.length - 1].lost, unknown.join(' ')].filter(Boolean).join(', '); else before = unknown.join(' '); // shown with its neighbor, never dropped without a word
           unknown = [];
         }
         said.plural = said.plural || (raw[i - 1] !== w[i - 1]);
         const prev = out[out.length - 1];
         if (group.length && prev && prev.food && prev.end === seg + '|' + (i - len) && !said.c && !said.g && !said.unit) { // two foods side by side: one dish? ("chicken salad")
           const f2 = search(book, prev.phrase + ' ' + k, 1)[0];
-          if (f2 && keyOf(f2.n).split(' ').length < 6) { out[out.length - 1] = { ...line(book, f2, { ...prev.said, plural: said.plural }, prev.phrase + ' ' + k), end: seg + '|' + i }; said = {}; continue; }
+          const dish = DISH.has(k.split(' ').pop()); // from the long list only when the last word names a dish: spoken text has no commas, "eggs toast" is two foods
+          if (f2 && (f2.id[0] !== 'x' || dish) && keyOf(f2.n).split(' ').length < 6) { out[out.length - 1] = { ...line(book, f2, { ...prev.said, plural: said.plural }, prev.phrase + ' ' + k), end: seg + '|' + i }; said = {}; continue; }
         }
-        out.push({ ...line(book, food(book, id), said, k), end: seg + '|' + i }); group.push(1); said = {}; continue;
+        out.push({ ...line(book, food(book, id), said, k), end: seg + '|' + i, ...(before && { lost: before }) }); before = ''; group.push(1); said = {}; continue;
       }
       if (JOIN.has(t)) { late(); flush(); i++; continue; }
       if (NOT.has(t)) { neg = true; i++; continue; }

@@ -115,7 +115,7 @@ Shrimp ; prawns, garnelen, shrimps, gambas, creveti, creveți ; f26319130 ; ten 
 Tofu ;  ; bH861000 ; half block=100, portion=125
 Lentils ; cooked lentils, linsen, linte ; bH730132 ; cup=180, half cup=90, tablespoon=15
 Chickpeas ; garbanzos, kichererbsen, naut, năut ; f41302080 ; half cup=85, cup=165, tablespoon=15
-Black beans ; frijoles, frijoles negros, schwarze bohnen, refried beans ; f41102080 ; half cup=90, cup=180, tablespoon=20
+Black beans ; beans, frijoles, frijoles negros, schwarze bohnen, refried beans ; f41102080 ; half cup=90, cup=180, tablespoon=20
 White beans ; weiße bohnen, fasole, cannellini, baked beans ; f41101180 ; half cup=90, cup=180, tablespoon=20
 Kidney beans ; red beans, kidneybohnen ; f41106080 ; half cup=90, cup=180
 Edamame ;  ; f41420020 ; half cup=80, bowl=150
@@ -164,6 +164,8 @@ Cheeseburger ; cheese burger, big mac ; f27510155 ; burger=220, small burger=120
 Hot dog ;  ; f27564000 ; hot dog=150
 Ham and cheese sandwich ; sandwich, cheese sandwich, ham sandwich, toast with ham and cheese ; f27520220 ; sandwich=150
 Chicken sandwich ; club sandwich, turkey sandwich ; f27540195 ; sandwich=180
+Tuna sandwich ; tuna salad sandwich, thunfisch sandwich, tuna melt ; f27550735 ; sandwich=180, half sandwich=90
+Egg salad ; eiersalat, egg mayonnaise ; f32103015 ; two spoonfuls=75, small bowl=150
 Chicken wrap ; chicken burrito, burrito ; bY599112 ; wrap=230
 Tacos ; taco, beef taco, chicken taco, fish taco ; f58102000 ; taco=100, two tacos=200
 Quesadilla ;  ; f58104700 ; half=70, whole=140
