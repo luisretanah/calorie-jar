@@ -86,7 +86,7 @@ test('empty days do not count against anybody in the week', () => {
 });
 test('a copy that goes out comes back whole, twice without doubling', () => {
   const b = book(), st = { set, days: { '2026-12-27': { b: [C.entry(b.byId.get('toast'), 25, 2, 'slice', 5)], d: [C.guessEntry('Dinner out', 900, 34, 6)] } }, mem: { uses: { toast: 1 }, words: { bread: 'toast' }, portion: {}, own: {}, seen: {} }, miss: { flurbl: 1 } };
-  const t = C.exportText(st, '0000-00-00', '9999-99-99', 'x'), back = C.importText(t);
+  const t = C.exportText(st, '0000-00-00', '9999-99-99', 'x', true), back = C.importText(t);
   assert.deepEqual(back.days, st.days); assert.deepEqual(back.set, set);
   const m = C.merge(C.merge({ set: null, days: {}, mem: {}, miss: {} }, back), back);
   assert.deepEqual(m.days, st.days); assert.equal(m.mem.words.bread, 'toast');
@@ -135,4 +135,26 @@ test('spoken text has no commas, and no word disappears', () => {
   assert.deepEqual(says('rice blorp plantain zork'), ['Rice (blorp)', 'Plantain (zork)']);
   assert.equal(C.read(b, 'one egg and a half')[0].c, 1.5); assert.equal(C.read(b, 'a banana and a half, an apple')[0].c, 1.5);
   assert.deepEqual(says('zwei scheiben brot mit butter'), ['Mixed bread', 'Butter']); assert.equal(C.read(b, 'zwei scheiben brot mit butter')[0].c, 2);
+});
+
+test('the week to send holds no target and nothing learned, the copy to keep holds everything', () => {
+  const st = { set, days: { '2026-12-28': { b: [e(300, 20)] } }, mem: { uses: { 'red-wine': 214 }, portion: {}, words: {}, own: {}, seen: {} }, miss: { blorp: 1 } };
+  const data = t => JSON.parse(t.slice(t.lastIndexOf(C.MARK) + C.MARK.length)), week = C.exportText(st, '2026-12-22', '2026-12-28', 'x'), copy = C.exportText(st, '0000-00-00', '9999-99-99', 'x', true);
+  assert.deepEqual(Object.keys(data(week)).sort(), ['app', 'days', 'from', 'miss', 'to', 'v']); assert.doesNotMatch(week, /red-wine/);
+  assert.deepEqual(data(copy).set, set); assert.equal(data(copy).mem.uses['red-wine'], 214);
+});
+test('a hostile copy cannot lock a screen or spoil the next copy', () => {
+  const file = C.MARK + JSON.stringify({ app: 'carafe', v: 1, days: { '2026-12-28': { b: [{ i: '\ud800', n: 'x', k: 1, p: 1, f: 'toString', g: 10, r: 'valueOf' }, { i: 'a/b?', n: C.MARK, k: 2, p: 1 }] } } }), back = C.importText(file), l = back.days['2026-12-28'].b;
+  for (const x of l) { assert.match(x.i, /^[a-z0-9-]{1,40}$/); assert.equal(x.f, undefined); assert.equal(x.r, undefined); }
+  for (const n of [C.MARK, 'x\n' + C.MARK]) { const st = { set, days: { '2026-12-28': { b: [{ ...e(5), i: 'a1', n }] } }, mem: {}, miss: {} }; assert.equal(C.importText(C.exportText(st, '0', '9', 'x', true)).days['2026-12-28'].b.length, 1); }
+});
+test('a release reaches the phone: the version is the fingerprint of the files', () => {
+  assert.equal(fs.readFileSync(path.join(__dirname, '../sw.js'), 'utf8').match(/VERSION = '([^']+)'/)[1], require('../tools/stamp.js').version(), 'run: node tools/stamp.js');
+});
+
+test('a bare large number means grams, and nothing is accepted that a restart would drop', () => {
+  const b = book(), one = s => C.read(b, s)[0];
+  assert.equal(one('chicken 200').g * one('chicken 200').c, 200); assert.equal(one('200 rice').g, 200); assert.equal(one('200 milliliters of milk').g, 200); assert.equal(one('20 almonds').c, 20);
+  const r = one('40 plates of pasta'); assert.equal(C.cleanEntry(C.entry(r.food, r.g, r.c, r.u, 1)), null);
+  for (const s of ['two eggs', 'chicken 200', 'half a pizza', '3 kg of melon']) { const x = one(s), en = C.entry(x.food, x.g, x.c, x.u, 1); assert.deepEqual(C.cleanEntry(en), en, s); }
 });

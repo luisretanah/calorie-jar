@@ -142,6 +142,7 @@ function search(book, text, n) {
 /* portion for a food from what was said, or from the last time, or the usual one */
 function choosePortion(book, f, said) {
   const pref = (book.mem.portion || {})[f.id];
+  if (said.c >= 50 && !said.unit && !said.g) said = { ...said, g: Math.min(said.c, 3000), gu: 'g' }; // "chicken 200" means grams, nobody eats 200 pieces
   if (said.g) return { g: said.g, c: 1, u: fmt(said.g) + ' ' + said.gu, free: true };
   const lab = f.u.map(u => u[0].toLowerCase().split(/[^a-z]+/).map(stem));
   let i = -1; const want = [said.size, said.unit].filter(Boolean);
@@ -177,7 +178,7 @@ function read(book, text) {
     .replace(/\b(\d+)\s+(\d)\/(\d)\b/g, (m, a, x, y) => String(Number(a) + x / y)).replace(/\b(\d)\/([2-9])\b/g, (m, x, y) => String(Math.round(x / y * 100) / 100))
     .replace(/(\d)[.,](\d)/g, '$1·$2');
   for (const seg of clean.split(/[,;\n.!?]+/)) {
-    const raw = plain(seg.replace(/·/g, '.')).replace(/(\d)\s*(g|gr|gram|grams|ml|kg|l)\b/g, '$1 $2').replace(/(\d)\s*[x×]\s*/g, '$1 ').replace(/['’]/g, '').split(/[^a-z0-9.%&½¼¾⅓⅔]+/).filter(Boolean);
+    const raw = plain(seg.replace(/·/g, '.')).replace(/\bmillilit(er|re)s?\b/g, 'ml').replace(/\bgramm\b/g, 'g').replace(/\b(liters?|litres?)\b/g, 'l').replace(/(\d)\s*(g|gr|gram|grams|ml|kg|l)\b/g, '$1 $2').replace(/(\d)\s*[x×]\s*/g, '$1 ').replace(/['’]/g, '').split(/[^a-z0-9.%&½¼¾⅓⅔]+/).filter(Boolean);
     const w = raw.map(stem);
     let said = {}, unknown = [], neg = false, i = 0, group = [], before = '';
     const late = () => { // "pasta 200 g": an amount that came after its food
@@ -310,7 +311,7 @@ function week(days, set, start) {
 
 /* ---------- the file to send or keep ---------- */
 const MARK = '--- for the app, please leave this part as it is ---';
-function exportText(state, from, to, title) {
+function exportText(state, from, to, title, whole) { // whole: the copy to keep; without it only these days and the unknown words leave the phone
   const days = {}; const L = [title, ''];
   for (const d of Object.keys(state.days).sort()) {
     if (d < from || d > to) continue;
@@ -322,16 +323,16 @@ function exportText(state, from, to, title) {
   }
   const miss = Object.keys(state.miss || {});
   if (miss.length) L.push('', 'Words the list did not know: ' + miss.join(', '));
-  const data = { app: 'carafe', v: 1, from, to, set: state.set, days, mem: state.mem, miss: state.miss || {} };
+  const data = { app: 'carafe', v: 1, from, to, days, miss: state.miss || {}, ...(whole ? { set: state.set, mem: state.mem } : {}) };
   return L.join('\n') + '\n\n' + MARK + '\n' + JSON.stringify(data) + '\n';
 }
 const str = (v, n) => typeof v === 'string' ? v.slice(0, n) : '';
 const num = (v, a, b) => typeof v === 'number' && isFinite(v) && v >= a && v <= b ? v : null;
-const safeKey = k => typeof k === 'string' && k.length <= 80 && !['__proto__', 'constructor', 'prototype'].includes(k);
+const safeKey = k => typeof k === 'string' && k.length <= 80 && !(k in {});
 function cleanEntry(e) {
   if (!e || typeof e !== 'object') return null;
   const k = num(e.k, 0, 9999), p = num(e.p, 0, 999), n = str(e.n, 80); if (k === null || p === null || !n) return null;
-  const o = { i: str(e.i, 40) || uid(), n, k: Math.round(k), p: Math.round(p), c: num(e.c, 0.1, 100) || 1, t: num(e.t, 0, 1e14) || 0 };
+  const o = { i: typeof e.i === 'string' && /^[a-z0-9-]{1,40}$/.test(e.i) ? e.i : uid(), n, k: Math.round(k), p: Math.round(p), c: num(e.c, 0.1, 100) || 1, t: num(e.t, 0, 1e14) || 0 };
   if (e.f) { const g = num(e.g, 0.1, 5000); if (g !== null && safeKey(e.f)) { o.f = str(e.f, 80); o.g = g; } }
   if (e.r && safeKey(e.r)) o.r = str(e.r, 80);
   if (e.u) o.u = str(e.u, 40); if (e.e) o.e = 1;
@@ -366,8 +367,8 @@ function cleanDays(days) {
   return out;
 }
 function importText(text) { // everything in the file is checked again, line by line; nothing is taken over as it is
-  const at = text.lastIndexOf(MARK); if (at < 0 || text.length > 2e7) return null;
-  let d; try { d = JSON.parse(text.slice(at + MARK.length)); } catch (e) { return null; }
+  if (text.length > 2e7) return null; const all = '\n' + text, at = all.lastIndexOf('\n' + MARK); if (at < 0) return null; // the mark counts only at the start of a line, a food may be called like it
+  let d; try { d = JSON.parse(all.slice(at + 1 + MARK.length)); } catch (e) { return null; }
   if (!d || d.app !== 'carafe' || d.v !== 1) return null;
   const miss = {}; if (d.miss && typeof d.miss === 'object') for (const [k, v] of Object.entries(d.miss).slice(0, 500)) if (safeKey(k) && num(v, 0, 1e6) !== null) miss[k] = v;
   return { set: cleanSettings(d.set), days: cleanDays(d.days), mem: cleanMem(d.mem), miss };
@@ -383,6 +384,6 @@ function merge(state, file) { // bringing a copy back never removes anything tha
   return { ...state, set: state.set || file.set, days, mem, miss: { ...file.miss, ...(state.miss || {}) } };
 }
 
-const Core = { SLOTS, NAMES, LIMITS, today, addDays, monday, parseDay, isDay, slotNow, suggestShares, setShare, makeSettings, dayTotals, guide, fmt, fmt2, listWords, keyOf, makeBook, addMore, food, search, read, line, choosePortion, entry, recipeEntry, guessEntry, guessProtein, rescale, describe, many, learn, again, lastMeal, copyEntry, week, exportText, importText, merge, cleanSettings, cleanDays, cleanMem, cleanFood, kcalOf, protOf, uid, MARK };
+const Core = { SLOTS, NAMES, LIMITS, today, addDays, monday, parseDay, isDay, slotNow, suggestShares, setShare, makeSettings, dayTotals, guide, fmt, fmt2, listWords, keyOf, makeBook, addMore, food, search, read, line, choosePortion, entry, recipeEntry, guessEntry, guessProtein, rescale, describe, many, learn, again, lastMeal, copyEntry, week, exportText, importText, merge, cleanSettings, cleanDays, cleanMem, cleanFood, cleanEntry, kcalOf, protOf, uid, MARK };
 if (typeof module !== 'undefined' && module.exports) module.exports = Core; else root.Core = Core;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

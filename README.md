@@ -24,4 +24,4 @@ Every number shown for a recipe is computed from its ingredients by `build/build
 1. Foods live in `build/foods.txt` (name, other words, source code, portions), recipes in `build/recipes.py` (grams for one portion).
 2. `python3 build/build.py` writes `foods.json`, `more.json`, and `recipes.json`.
 3. Test: `node --test tests/`, `python3 tests/test_data.py`, then `python3 -m http.server 8794 --bind 127.0.0.1` and `python3 tools/walk.py` (needs Playwright).
-4. Raise `VERSION` in `sw.js` with every release, so phones fetch it.
+4. Last step before a release: `node tools/stamp.js`. It gives the offline copy a new version, so phones fetch the new files. A test fails when it was forgotten.

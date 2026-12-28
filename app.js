@@ -33,7 +33,13 @@ function keepPhotos(days) {
   for (const [d, v] of Object.entries(days || {})) if (C.isDay(d)) for (const s of C.SLOTS) for (const e of (v && v[s]) || []) if (e && e.ph && typeof e.i === 'string') { out[d] = out[d] || {}; out[d][s] = [...(out[d][s] || []), { i: e.i.slice(0, 40), ph: 1, n: 'Photo', k: 0, p: 0, t: +e.t || 0 }]; }
   return out;
 }
+/* On an iPhone only the app on the home screen keeps anything: a Safari tab shares its storage with other pages
+   of this address, and Safari may clear it after a week without a visit. */
+const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const iphone = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const keeps = () => !iphone() || standalone();
 function save() {
+  if (!keeps()) { saved = true; return; }
   try {
     const t = C.today(Date.now());
     if (state.bak !== t) { const old = localStorage.getItem(KEY); if (old) localStorage.setItem(KEY + '.bak', old); state.bak = t; }
@@ -78,14 +84,12 @@ function back(to, label) { return h('a', { cls: 'back', href: '#/' + to, 'aria-l
 function head(to, label, title, sub) { return h('header', { cls: 'head' }, back(to, label), h('h1', {}, title), sub && h('p', { cls: 'sub' }, sub)); }
 
 /* ---------- first time ---------- */
-const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
-const iphone = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 function Welcome() {
   const pic = A.carafe(); pic.set(1, 0, ''); pic.el.classList.add('mute');
   if (iphone() && !standalone() && !state.look) {
     return h('section', { cls: 'welcome' }, pic.el, h('h1', {}, 'Put Carafe on your home screen first'),
-      h('p', {}, 'Then it opens like an app, works without internet, and keeps what you write. What you write here in Safari does not move over.'),
-      h('ol', { cls: 'steps' }, h('li', {}, 'Tap the Share button ', A.icon('share'), h('span', { cls: 'soft' }, ' (on newer iPhones it is behind the three dots)')), h('li', {}, 'Choose “Add to Home Screen”'), h('li', {}, 'Open Carafe from there')),
+      h('p', {}, 'Then it opens like an app, works without internet, and keeps what you write. In Safari, nothing you write is kept.'),
+      h('ol', { cls: 'steps' }, h('li', {}, 'Tap the Share button ', A.icon('share'), h('span', { cls: 'soft' }, ' (on newer iPhones it is behind the three dots)')), h('li', {}, 'Choose “Add to Home Screen”', h('span', { cls: 'soft' }, ' and leave “Open as Web App” on, if you see it')), h('li', {}, 'Open Carafe from there')),
       btn('quiet', null, () => { state.look = true; save(); render(); }, 'Only look around in Safari'));
   }
   const kcal = h('input', { id: 'wk', type: 'text', inputmode: 'numeric', autocomplete: 'off', maxlength: 5 }), prot = h('input', { id: 'wp', type: 'text', inputmode: 'numeric', autocomplete: 'off', maxlength: 3 }), note = h('p', { cls: 'note', role: 'alert' });
@@ -119,6 +123,7 @@ function Today(d) {
     h('header', { cls: 'dayhead' }, arrow(C.addDays(d, -1), 'back', 'The day before'), h('h1', {}, dayName(d), h('small', {}, dateText(d))), arrow(C.addDays(d, 1), 'next', 'The day after', isT)),
     h('div', { cls: 'hero' }, main.el, h('p', { cls: 'vh' }, C.fmt(Math.abs(t.left)) + (t.left < 0 ? ' calories over' : ' calories left') + ' of ' + C.fmt(set.kcal))),
     h('p', { cls: 'guide' }, C.guide(t, set, now(), isT)),
+    !keeps() && btn('waiting', null, () => { state.look = false; state.set = null; render(); }, A.icon('info'), 'Only looking around: nothing is kept'),
     wait.length > 0 && h('a', { cls: 'waiting', href: '#/meal/' + d + '/' + wait[0] }, A.icon('camera'), 'A photo is waiting for ' + C.listWords(wait.map(s => C.NAMES[s].toLowerCase()))),
     h('div', { cls: 'glasses' }, C.SLOTS.map(s => {
       const m = t.meals[s];
@@ -162,6 +167,7 @@ function Meal(d, s) {
         others.length > 0 && h('p', { cls: 'soft small' }, 'Or did you mean'), others.length > 0 && h('div', { cls: 'chips' }, others.map(o => btn('chip', null, () => { openRow = 'none'; const l = C.line(book, o, {}, r.phrase); edits[r.key] = { id: o.id, g: l.g, c: l.c, u: l.u }; draw(); }, o.n)))));
   }
   function addRows(rs) {
+    if (rs.some(r => r.food && tooBig(C.entry(r.food, r.g, r.c, r.u, now())))) return;
     const add = [], left = [];
     for (const r of rs) {
       for (const w of [r.food ? r.lost : r.phrase]) if (w && w.length <= 40 && Object.keys(state.miss).length < 300) state.miss[w] = (state.miss[w] || 0) + 1;
@@ -200,7 +206,9 @@ function Photo(d, s, e) {
   return h('li', { cls: 'row photo' }, img, h('div', {}, h('b', {}, 'Waiting to be written down'), h('p', { cls: 'soft small' }, 'Say above what it was, or guess.'), h('div', { cls: 'pair' }, h('a', { cls: 'chip', href: '#/guess/' + d + '/' + s }, 'Guess it'), btn('chip', null, () => { setList(d, s, listOf(d, s).filter(x => x.i !== e.i)); save(); render(true); toast('Photo removed', () => { setList(d, s, [...listOf(d, s), e]); save(); render(true); }); }, 'Remove'))));
 }
 async function takePhoto(inp, d, s) {
-  const f = inp.files && inp.files[0]; inp.value = ''; if (!f) return;
+  const f = inp.files && inp.files[0]; if (!f) return;
+  if (!keeps()) { inp.value = ''; toast('In Safari no photo is kept. Put Carafe on your home screen first.'); return; }
+  inp.value = '';
   try { // drawn again at a small size: that also drops the place and time stored inside the picture
     const bmp = await createImageBitmap(f), k = Math.min(1, 900 / Math.max(bmp.width, bmp.height)), cv = document.createElement('canvas');
     cv.width = Math.round(bmp.width * k); cv.height = Math.round(bmp.height * k); cv.getContext('2d').drawImage(bmp, 0, 0, cv.width, cv.height);
@@ -211,6 +219,7 @@ async function takePhoto(inp, d, s) {
 }
 
 /* ---------- a rough guess, a packet, one entry ---------- */
+const tooBig = e => { if (C.cleanEntry(e)) return false; toast('That is a very large amount. Please check the number.'); return true; }; // what would not survive a restart is refused now, not lost later
 const doneWith = (d, s, name) => { const dk = d + s; if (name && state.draft[dk]) { const left = state.draft[dk].split(/[,\n]/).map(x => x.trim()).filter(x => x && C.keyOf(x) !== C.keyOf(name)); if (left.length) state.draft[dk] = left.join(', '); else delete state.draft[dk]; } const ph = listOf(d, s).filter(e => e.ph); setList(d, s, listOf(d, s).filter(e => !e.ph)); return ph; };
 function Guess(d, s, name) {
   const snack = s === 's', sizes = snack ? [['A bite', 80, .5], ['A small snack', 150, .65], ['A real snack', 250, .82], ['A big treat', 400, 1]] : [['Light', 350, .55], ['Normal', 600, .72], ['Big', 850, .87], ['Very big', 1150, 1]];
@@ -230,14 +239,14 @@ function Packet(d, s, name) {
     h('form', { on: { submit: e => { e.preventDefault(); keep(); } } }, nl, h('div', { cls: 'two' }, kl, pl), gl, out, h('button', { cls: 'main', type: 'submit' }, 'Keep it and add it')));
   function keep() {
       const kc = V(k), pr = V(p) || 0, gr = V(g), title = n.value.trim(); if (!title) return toast('Please give it a name.'); if (!(kc >= 0 && kc <= 950)) return toast('The kcal in 100 g should be between 0 and 950.'); if (!(pr >= 0 && pr <= 100)) return toast('The protein in 100 g should be between 0 and 100.'); if (!(gr > 0 && gr <= 3000)) return toast('Please say how much you had, in grams.');
-      if (twice()) return;
+      if (tooBig(C.entry({ id: 'own', n: title, k: kc, p: pr }, gr, 1, 'portion', 0)) || twice()) return;
       const food = { id: 'own-' + C.keyOf(title).replace(/[^a-z0-9]+/g, '-').slice(0, 40) + '-' + now().toString(36), n: title, k: kc, p: pr, u: [['portion', gr]] }; state.mem = { ...state.mem, own: { ...state.mem.own, [food.id]: food } };
       const en = C.entry(food, gr, 1, 'portion', now()); state.mem = C.learn(state.mem, '', en); rebook(); const ph = doneWith(d, s, name); addEntries(d, s, [en], null, ph); go(dayPath(d));
   }
 }
 function Entry(d, s, id) {
   const e = listOf(d, s).find(x => x.i === id); if (!e || e.ph) { go('meal/' + d + '/' + s); return h('section'); }
-  const f = e.f && C.food(book, e.f), put = x => { setList(d, s, listOf(d, s).map(y => y.i === id ? x : y)); if (x.f) { state.mem = C.learn(state.mem, '', x); } save(); render(true); };
+  const f = e.f && C.food(book, e.f), put = x => { if (tooBig(x)) return; setList(d, s, listOf(d, s).map(y => y.i === id ? x : y)); if (x.f) { state.mem = C.learn(state.mem, '', x); } save(); render(true); };
   const steps = [0.5, 1, 1.5, 2, 3, 4];
   return h('section', { cls: 'entry' }, head('meal/' + d + '/' + s, C.NAMES[s], e.n, C.describe(e)),
     h('p', { cls: 'huge' }, C.fmt(e.k), h('small', {}, 'calories, ' + e.p + ' g of protein')),
@@ -286,11 +295,11 @@ function Weeks() {
     h('div', { cls: 'week' }, w.days.map(x => x.day > t ? h('span', { cls: 'wd later' }, A.glass(0, 1, { nomark: true }), h('b', {}, letter(x.day)), h('small', {}, ' ')) : h('a', { cls: 'wd' + (x.day === t ? ' now' : ''), href: '#/' + dayPath(x.day), 'aria-label': C.parseDay(x.day).toLocaleDateString('en-US', { weekday: 'long' }) + ': ' + (x.logged ? C.fmt(x.used) : 'nothing written down') }, A.glass(x.used, set.kcal), h('b', {}, letter(x.day)), h('small', {}, x.logged ? C.fmt(x.used) : ' ')))),
     h('p', { cls: 'soft center small' }, 'The mark on each glass is ' + C.fmt(set.kcal) + '.'), h('p', { cls: 'guide' }, say),
     old.length > 0 && h('h2', {}, 'Before that'), old.length > 0 && h('ul', { cls: 'old' }, old.map(o => h('li', {}, h('span', { cls: 'rng' }, range(o.start)), h('span', { cls: 'bars' }, o.days.map(x => { const i = h('i', { cls: x.logged ? '' : 'none' }); i.style.height = (x.logged ? Math.max(8, Math.min(100, x.used / set.kcal * 66)) : 6) + '%'; return h('a', { href: '#/' + dayPath(x.day), 'aria-label': dateText(x.day) + ': ' + (x.logged ? C.fmt(x.used) : 'nothing written down') }, i); })), h('span', { cls: 'avg' }, o.n ? [h('b', {}, C.fmt(o.kcal)), h('small', {}, o.protein + ' g protein')] : h('small', {}, 'a quiet week'))))),
-    h('div', { cls: 'sharebox' }, h('h2', {}, 'Send your week'), h('p', {}, 'One file with the last 7 days: what you ate, the totals, and the words Carafe did not know. You choose who gets it. Photos stay here.'), btn('main', null, once(() => shareFile(C.addDays(t, -6), t, 'My last 7 days', 'week')), A.icon('share'), 'Send my last 7 days')),
+    h('div', { cls: 'sharebox' }, h('h2', {}, 'Send your week'), h('p', {}, 'One file with the last 7 days: what you ate, the totals, and every word Carafe did not know so far. You choose who gets it. Photos and your daily numbers stay here.'), btn('main', null, once(() => shareFile(C.addDays(t, -6), t, 'My last 7 days', 'week')), A.icon('share'), 'Send my last 7 days')),
     h('nav', { cls: 'menu', 'aria-label': 'More' }, h('a', { href: '#/numbers' }, A.icon('sliders'), 'My numbers', A.icon('next')), btn('', null, once(() => shareFile('0000-00-00', '9999-99-99', 'Everything in Carafe', 'copy')), A.icon('box'), 'Keep a copy of everything', A.icon('next')), btn('', null, pickCopy, A.icon('in'), 'Bring a copy back', A.icon('next')), h('a', { href: '#/about' }, A.icon('info'), 'About Carafe', A.icon('next'))));
 }
 async function shareFile(from, to, title, kind) {
-  const text = C.exportText(state, from, to, title), name = 'carafe-' + kind + '-' + today() + '.txt', file = new File([text], name, { type: 'text/plain' });
+  const text = C.exportText(state, from, to, title, kind === 'copy'), name = 'carafe-' + kind + '-' + today() + '.txt', file = new File([text], name, { type: 'text/plain' });
   try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file] }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
   const u = URL.createObjectURL(file), a = h('a', { href: u, download: name }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 10000); toast('Saved as ' + name);
 }

@@ -45,7 +45,10 @@ with sync_playwright() as pw:
     if PART == 'day':
         print('First time')
         c, p = fresh(b, start=False, user_agent='Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1')
-        ok('in iPhone Safari the home screen comes first', 'home screen first' in p.inner_text('h1') and p.locator('#wk').count() == 0); c.close()
+        ok('in iPhone Safari the home screen comes first', 'home screen first' in p.inner_text('h1') and p.locator('#wk').count() == 0)
+        p.click('text=Only look around'); p.fill('#wk', '1600'); p.fill('#wp', '90'); p.click('form .main'); p.wait_for_selector('.today'); p.click('.pour.now'); put(p, 'two eggs'); ok('looking around in Safari works', left(p) == 1457, left(p))
+        ok('it says that nothing is kept, and keeps nothing', 'nothing is kept' in p.inner_text('.waiting') and p.evaluate('Object.keys(localStorage).length') == 0)
+        p.click('.pour.now'); p.set_input_files('input[type=file]', shot); p.wait_for_timeout(100); ok('no photo is kept there either', 'no photo is kept' in p.inner_text('#toast')); p.goto(U + '#/'); p.click('.waiting'); ok('one tap leads back to the instruction', 'home screen first' in p.inner_text('h1')); c.close()
         c, p = fresh(b, start=False)
         ok('no numbers are filled in', p.input_value('#wk') == '' and p.input_value('#wp') == '')
         p.fill('#wk', '900'); p.fill('#wp', '90'); p.click('form .main'); ok('below the floor it says so and does not start', 'doctor' in p.inner_text('.note') and p.locator('.today').count() == 0)
@@ -73,6 +76,9 @@ with sync_playwright() as pw:
         p.click('text=Copy it from the packet'); ok('the name comes along', 'flurbish' in p.input_value('#pn')); p.fill('#pn', 'Flurbish'); p.click('text=Keep it and add it'); ok('empty fields are refused kindly', 'should be' in p.inner_text('#toast'))
         p.fill('#pk', '250,5'); p.fill('#pp', '10'); p.fill('#pg', '40'); ok('it shows the sum before adding', '100' in p.inner_text('.guide')); p.click('text=Keep it and add it'); p.wait_for_selector('.today')
         p.click('.pour >> nth=3'); p.fill('#what', 'flurbish'); ok('next time it knows it', p.inner_text('.results .k') == '100' and p.locator('.row.lost').count() == 0); p.fill('#what', '')
+
+        p.goto(U + '#/'); p.click('.pour >> nth=3'); p.fill('#what', '40 plates of pasta'); p.click('.results .main'); p.wait_for_timeout(60); ok('an impossible amount is refused, the words stay', 'very large' in p.inner_text('#toast') and p.input_value('#what') == '40 plates of pasta')
+        p.fill('#what', '')
 
         print('A photo for later')
         p.goto(U + '#/'); p.click('.pour >> nth=1'); p.set_input_files('input[type=file]', shot); p.wait_for_selector('.waiting'); ok('the day says a photo is waiting', 'lunch' in p.inner_text('.waiting')); p.click('.waiting'); ok('the photo is there', until(p, "!!document.querySelector('.photo img') && document.querySelector('.photo img').naturalWidth > 0"))
