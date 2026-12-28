@@ -1,5 +1,5 @@
 # name ; other words people may say ; source code ; portions, first one is the usual one
-# source: f = USDA FNDDS 2021-2023, s = USDA SR Legacy, b = BLS 4.0 (Max Rubner-Institut)
+# source: f = USDA FNDDS 2021-2023, s = USDA SR Legacy, b = BLS 4.0 (Max Rubner-Institut), l = the label on the pack
 @ Bread and breakfast
 Mixed bread ; bread, gray bread, graubrot, mischbrot, rye bread, brot, toast bread ; bB271000 ; slice=45, thick slice=60, thin slice=30
 Whole-grain bread ; whole grain bread, wholemeal bread, whole wheat bread, vollkornbrot, brown bread, dark bread ; bB101000 ; slice=50, thin slice=35, thick slice=65
@@ -51,6 +51,7 @@ Milk ; whole milk, vollmilch ; f11111000 ; glass=240, cup=240, splash=30
 Low-fat milk ; low fat milk, light milk, fettarme milch, semi skimmed milk ; bM113200 ; glass=240, cup=240, splash=30
 Skim milk ; skimmed milk, fat free milk ; f11113000 ; glass=240, splash=30
 Oat milk ; oat drink, hafermilch, haferdrink ; f11360200 ; glass=240, splash=30
+Oatly Barista ; oatly, barista oat milk, oat milk barista, oatly barista edition, hafer barista ; loatly-barista ; small glass=100, splash=30, glass=240
 Almond milk ; mandelmilch, unsweetened almond milk ; f11350020 ; glass=240, splash=30
 Soy milk ; soja milk, sojamilch ; f11320100 ; glass=240, splash=30
 Natural yogurt ; yogurt, yoghurt, plain yogurt, joghurt, iaurt, whole milk yogurt ; bM141300 ; small pot=150, bowl=200, tablespoon=20
@@ -275,9 +276,10 @@ Popsicle ; sorbet, ice lolly, wassereis ; f63430150 ; piece=60, scoop=60
 @ Drinks
 Black coffee ; coffee, espresso, americano, kaffee, filter coffee, cafea, tea, green tea, herbal tea, black tea ; f92101000 ; cup=200, espresso=40
 Coffee with milk ; white coffee, tea with milk, milchkaffee klein, coffee and milk ; mix:Black coffee*200+Low-fat milk*40 ; cup=240, large cup=350
-Cappuccino ;  ; f92161000 ; cup=180, large cup=300
+Cappuccino with Oatly ; cappuccino, oatly cappuccino, oat cappuccino, oat milk cappuccino, cappuccino with oat milk, cappuccino with oatly barista, cappuccino with barista oat milk, cappuccino with 100 ml oatly ; mix:Oatly Barista*100+Black coffee*40 ; cup=140, large cup=210
+Cappuccino with milk ; milk cappuccino, cappuccino with cow milk, cappuccino with whole milk, cappuccino with low-fat milk ; f92161000 ; cup=180, large cup=300
 Latte ; latte macchiato, café latte, caffe latte, milchkaffee, flat white, cafe con leche ; f92101900 ; glass=300, small glass=200
-Oat milk cappuccino ; oat cappuccino, oat latte, oat flat white, latte with oat milk ; f92161002 ; cup=200, large cup=300
+Oat milk latte ; oat latte, oat flat white, latte with oat milk, coffee with oat milk ; mix:Oat milk*160+Black coffee*40 ; cup=200, large cup=300
 Hot chocolate ; kakao, cocoa, hot cocoa, chocolate milk ; f11512005 ; cup=240
 Orange juice ; juice, orangensaft, o-saft, suc de portocale, freshly squeezed juice ; f61210000 ; glass=200, small glass=120
 Apple juice ; apfelsaft ; f64104010 ; glass=200

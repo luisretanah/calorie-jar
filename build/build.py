@@ -3,7 +3,7 @@
 
 foods.txt    our food names, the words people use for them, and household portions
 recipes.py   the recipes, in grams
-source.json  the rows we use from the three open databases (name, kcal and protein per 100 g)
+source.json  the rows we use from the three open databases (name, kcal and protein per 100 g), and pack labels (code l...)
 more_src     the whole FNDDS table (only needed to rebuild more.json; pass the extract with --extract)
 
 Every calorie and protein number in the app comes from source.json through this script."""
@@ -30,9 +30,9 @@ def lines():
 def load_source(extract):
     p = os.path.join(HERE, 'source.json')
     if not extract: return json.load(open(p, encoding='utf8'))
-    d = json.load(open(extract, encoding='utf8')); out = {}
+    d = json.load(open(extract, encoding='utf8')); out = {c: v for c, v in json.load(open(p, encoding='utf8')).items() if c[0] == 'l'} # labels are typed in source.json, the databases do not have them
     for _, _, n, _, code, _ in lines():
-        if code.startswith('mix:'): continue
+        if code.startswith('mix:') or code[0] == 'l': continue
         v = d[SRC[code[0]]][code[1:]]
         out[code] = {'name': v.get('n') or v['en'], 'kcal': v['k'], 'protein': v['p']}
     json.dump(dict(sorted(out.items())), open(p, 'w', encoding='utf8'), ensure_ascii=False, indent=0)

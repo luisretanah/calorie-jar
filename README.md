@@ -21,6 +21,7 @@ What is left of the day, in one number. A small calorie and protein tracker for 
 | Max Rubner-Institut (2025): Bundeslebensmittelschlüssel (BLS), Version 4.0, Deutsche Nährstoffdatenbank, Karlsruhe. DOI [10.25826/Data20251217-134202-0](https://doi.org/10.25826/Data20251217-134202-0) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | German foods and dishes |
 | U.S. Department of Agriculture, Agricultural Research Service: FoodData Central, FNDDS 2021-2023 | Public domain, CC0 1.0 | Prepared foods, the long list |
 | U.S. Department of Agriculture, Agricultural Research Service: FoodData Central, SR Legacy | Public domain, CC0 1.0 | Raw ingredients |
+| The pack label as REWE and Open Food Facts list it (61 kcal and 1.1 g of protein in 100 ml, December 2026) | Facts from a label | Oatly Barista |
 
 Changes made to the data: a selection of foods, short English names and everyday words added, energy and protein per 100 g only, values rounded, some foods mixed into dishes, household portions added by hand.
 

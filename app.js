@@ -118,7 +118,7 @@ function Today(d) {
   const set = state.set, t = C.dayTotals(dayOf(d), set), isT = d === today(), sl = C.slotNow(now());
   if (!main) main = A.carafe();
   const was = levels && levels.day === d ? levels : null, poured = was && C.SLOTS.some(s => was[s] !== t.meals[s].k), comes = poured && cup && cup.d === d && was[cup.s] !== t.meals[cup.s].k ? cup : null, hold = comes ? 240 : 0; cup = comes;
-  main.set(t.left / set.kcal, t.left, t.left < 0 ? 'over today' : isT ? 'left today' : 'left that day', main.day !== d, Math.min(1, t.protein / set.protein), hold); main.day = d;
+  main.set(t.left / set.kcal, t.left, t.left < 0 ? 'kcal over today' : isT ? 'kcal left today' : 'kcal left that day', main.day !== d, Math.min(1, t.protein / set.protein), hold); main.day = d;
   const live = levels = { day: d, protein: was ? was.protein : t.protein }; for (const s of C.SLOTS) live[s] = was ? was[s] : t.meals[s].k;
   const arrow = (to, ic, label, off) => off ? h('span', { cls: 'arrow off' }) : h('a', { cls: 'arrow', href: '#/' + dayPath(to), 'aria-label': label }, A.icon(ic));
   const fill = h('i'), grams = h('b'), protein = p => { live.protein = p; fill.style.transform = 'scaleX(' + Math.min(1, p / set.protein) + ')'; grams.textContent = String(Math.round(p)); }, p0 = live.protein; protein(p0);
@@ -168,10 +168,10 @@ function weekReady(d) {
 /* ---------- a meal ---------- */
 let edits = {}, openRow = null;
 const STARTERS = { // until there is a history: a drink, a few plain staples, nothing prepared that hides its amount
-  b: ['coffee-with-milk', 'boiled-egg', 'whole-grain-bread', 'skyr', 'porridge', 'cappuccino', 'banana', 'bread-roll', 'cheese-slice', 'butter'],
+  b: ['cappuccino-with-oatly', 'coffee-with-milk', 'boiled-egg', 'whole-grain-bread', 'skyr', 'porridge', 'banana', 'bread-roll', 'cheese-slice', 'butter'],
   l: ['mixed-salad', 'chicken-breast', 'rice', 'lentil-soup', 'ham-and-cheese-sandwich', 'pasta-with-tomato-sauce', 'mixed-bread', 'tuna-in-water', 'apple', 'boiled-potatoes'],
   d: ['chicken-breast', 'boiled-potatoes', 'salmon', 'mixed-salad', 'spaghetti-bolognese', 'mixed-bread', 'broccoli', 'rice', 'cheese-omelet', 'red-wine'],
-  s: ['apple', 'coffee-with-milk', 'natural-yogurt', 'banana', 'dark-chocolate', 'almonds', 'cappuccino', 'mandarin', 'cookie', 'carrot'] };
+  s: ['apple', 'cappuccino-with-oatly', 'coffee-with-milk', 'natural-yogurt', 'banana', 'dark-chocolate', 'almonds', 'mandarin', 'cookie', 'carrot'] };
 function Meal(d, s) {
   const list = listOf(d, s), t = C.dayTotals(dayOf(d), state.set), m = t.meals[s], dk = d + s, results = h('div', { cls: 'results' }), rest = h('div'), old = view.querySelector('.withglass .glass'), glass = A.glass(old && old.of === dk ? old.at : m.k, m.share); glass.of = dk;
   const input = h('textarea', { id: 'what', rows: 2, maxlength: 600, enterkeyhint: 'done', autocapitalize: 'none', autocomplete: 'off', placeholder: { b: 'two eggs, toast with butter, coffee with milk', l: 'chicken with rice and salad', d: 'pasta bolognese, a glass of wine', s: 'an apple and a cappuccino' }[s], value: state.draft[dk] || '', on: { input: () => { state.draft[dk] = input.value; if (!input.value) delete state.draft[dk]; save(); draw(); } } });
@@ -400,7 +400,7 @@ function About() {
   return h('section', { cls: 'about' }, head('weeks', 'Weeks', 'About Carafe'),
     h('p', {}, 'Everything you write stays on this phone. Carafe has no account and no server, and it cannot send anything by itself. If you delete the app, your days go with it, so keep a copy now and then.'),
     h('p', {}, 'Household portions are averages, so the numbers steer you well but are never exact. Carafe does arithmetic. It does not give medical advice.'),
-    h('h2', {}, 'Where the numbers come from'), h('p', {}, 'Max Rubner-Institut (2025): Bundeslebensmittelschlüssel (BLS), Version 4.0, Karlsruhe, DOI 10.25826/Data20251217-134202-0, license ', h('a', { href: 'https://creativecommons.org/licenses/by/4.0/', target: '_blank', rel: 'noopener noreferrer' }, 'CC BY 4.0'), '. Changes: a selection of foods, English names, values rounded, some mixed into dishes.'), h('p', {}, 'U.S. Department of Agriculture, Agricultural Research Service: FoodData Central, FNDDS 2021-2023 and SR Legacy, public domain (CC0). Selected, renamed, and rounded.'),
+    h('h2', {}, 'Where the numbers come from'), h('p', {}, 'Max Rubner-Institut (2025): Bundeslebensmittelschlüssel (BLS), Version 4.0, Karlsruhe, DOI 10.25826/Data20251217-134202-0, license ', h('a', { href: 'https://creativecommons.org/licenses/by/4.0/', target: '_blank', rel: 'noopener noreferrer' }, 'CC BY 4.0'), '. Changes: a selection of foods, English names, values rounded, some mixed into dishes.'), h('p', {}, 'U.S. Department of Agriculture, Agricultural Research Service: FoodData Central, FNDDS 2021-2023 and SR Legacy, public domain (CC0). Selected, renamed, and rounded.'), h('p', {}, 'Oatly Barista: the label on the pack, per 100 ml.'),
     h('p', { cls: 'soft small' }, 'Version ' + VERSION),
     btn('quiet', null, () => { if (!sure) { sure = true; render(true); return; } sure = false; localStorage.removeItem(KEY); localStorage.removeItem(KEY + '.bak'); state = structuredClone(EMPTY); rebook(); photos.tidy(); turn = { day: '', n: 0 }; again = 0; location.hash = '#/'; render(); toast('Everything is erased.'); }, sure ? 'Yes, erase all my days for good' : 'Erase everything on this phone'), sure && btn('quiet', null, () => { sure = false; render(true); }, 'No, keep it'));
 }

@@ -20,6 +20,14 @@ test('what is said becomes foods with amounts', () => {
   assert.deepEqual(said('sarmale with mămăligă'), [['Stuffed cabbage rolls', 100], ['Polenta', 150]]);
   assert.deepEqual(said('Greek yoghurt'), [['Greek yogurt', 150]]);
 });
+test('a cappuccino is the one with 100 ml of Oatly Barista, unless milk is named', () => {
+  const b = book(), c = t => C.read(b, t).map(x => [x.food.n, x.u, C.kcalOf(x.food, x.g, x.c), C.protOf(x.food, x.g, x.c)]);
+  for (const t of ['cappuccino', 'a capuccino', 'Cappuccino with Oatly', 'cappuccino with oatly barista', 'oat milk cappuccino', 'cappuccino with 100ml oatly', 'cappuccino without sugar', 'cappuccino no sugar']) assert.deepEqual(c(t), [['Cappuccino with Oatly', 'cup', 61, 1]], t);
+  assert.deepEqual(c('cappuccino with milk').map(x => x[0]), ['Cappuccino with milk']);
+  assert.deepEqual(c('two cappuccinos').map(x => x[2]), [123]);
+  assert.deepEqual(c('100 ml oatly').map(x => [x[0], x[2]]), [['Oatly Barista', 61]]);
+  assert.deepEqual(c('two eggs and a cappuccino').map(x => x[0]), ['Boiled egg', 'Cappuccino with Oatly']);
+});
 test('slips of the finger still find the food', () => {
   assert.deepEqual(said('bananna'), [['Banana', 120]]);
   assert.deepEqual(said('chiken breast with brocoli').map(x => x[0]), ['Chicken breast', 'Broccoli']);
@@ -67,10 +75,10 @@ test('a snack at 1 in the morning belongs to the evening before', () => {
   assert.equal(C.addDays('2026-12-31', 1), '2027-01-01'); assert.equal(C.monday('2026-12-27'), '2026-12-21'); assert.equal(C.addDays('2026-03-28', 1), '2026-03-29');
 });
 test('the usual things come first, and the whole last meal can be repeated', () => {
-  const b = book(), egg = b.byId.get('boiled-egg'), cof = b.byId.get('cappuccino'), days = {};
+  const b = book(), egg = b.byId.get('boiled-egg'), cof = b.byId.get('cappuccino-with-oatly'), days = {};
   for (let i = 1; i < 6; i++) days[C.addDays('2026-12-28', -i)] = { b: [C.entry(cof, 180, 1, 'cup', i)] };
   days['2026-12-27'].b.push(C.entry(egg, 50, 2, 'egg', 9));
-  assert.deepEqual(C.again(days, 'b', '2026-12-28', 5).map(x => x.n), ['Cappuccino', 'Boiled egg']);
+  assert.deepEqual(C.again(days, 'b', '2026-12-28', 5).map(x => x.n), ['Cappuccino with Oatly', 'Boiled egg']);
   assert.equal(C.lastMeal(days, 'b', '2026-12-28').list.length, 2);
   days['2026-12-28'] = { b: [C.entry(cof, 180, 1, 'cup', 99)] };
   assert.deepEqual(C.again(days, 'b', '2026-12-28', 5).map(x => x.n), ['Boiled egg']);
