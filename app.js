@@ -53,9 +53,9 @@ function rebook() { book = C.makeBook(FOODS, state.mem); if (MORE) C.addMore(boo
 const now = () => Date.now(), today = () => C.today(now());
 const dayOf = d => state.days[d] || {}, listOf = (d, s) => dayOf(d)[s] || [];
 function setList(d, s, list) { const v = { ...dayOf(d), [s]: list }; if (!list.length) delete v[s]; state.days = { ...state.days, [d]: v }; if (!Object.keys(v).length) delete state.days[d]; }
-function addEntries(d, s, list, msg) {
-  const before = listOf(d, s); setList(d, s, [...before, ...list]); save();
-  toast(msg || 'Added to ' + C.NAMES[s].toLowerCase() + ': ' + C.fmt(list.reduce((a, e) => a + e.k, 0)), () => { const gone = new Set(list.map(e => e.i)); setList(d, s, listOf(d, s).filter(e => !gone.has(e.i))); save(); render(true); });
+function addEntries(d, s, list, msg, cleared) { // cleared: photos this entry has replaced, they come back with Undo
+  setList(d, s, [...listOf(d, s), ...list]); save();
+  toast(msg || 'Added to ' + C.NAMES[s].toLowerCase() + ': ' + C.fmt(list.reduce((a, e) => a + e.k, 0)), () => { const gone = new Set(list.map(e => e.i)); setList(d, s, [...listOf(d, s).filter(e => !gone.has(e.i)), ...(cleared || [])]); save(); render(true); });
 }
 
 /* ---------- toast ---------- */
@@ -172,7 +172,7 @@ function Meal(d, s) {
     if (left.length) state.draft[dk] = left.join(', '); else delete state.draft[dk];
     const ph = list.filter(e => e.ph), msg = ph.length && !left.length ? 'Added, and the photo is done: ' + C.fmt(add.reduce((a, e) => a + e.k, 0)) : null;
     if (msg) setList(d, s, list.filter(e => !e.ph));
-    edits = {}; openRow = null; rebook(); addEntries(d, s, add, msg); if (left.length) render(true); else go(dayPath(d));
+    edits = {}; openRow = null; rebook(); addEntries(d, s, add, msg, msg ? ph : null); if (left.length) render(true); else go(dayPath(d));
   }
   const usual = C.again(state.days, s, d, 6), last = C.lastMeal(state.days, s, d), quick = [...usual, ...STARTERS[s].map(i => C.food(book, i)).filter(f => f && ![...list, ...usual].some(e => e.f === f.id)).map(f => { const l = C.line(book, f, {}, ''); return C.entry(f, l.g, l.c, l.u, 0); })];
   const addOne = e => { const c = C.copyEntry(e, now()); state.mem = C.learn(state.mem, '', c); rebook(); addEntries(d, s, [c]); render(true); };
@@ -211,11 +211,11 @@ async function takePhoto(inp, d, s) {
 }
 
 /* ---------- a rough guess, a packet, one entry ---------- */
-const doneWith = (d, s, name) => { const dk = d + s; if (name && state.draft[dk]) { const left = state.draft[dk].split(/[,\n]/).map(x => x.trim()).filter(x => x && C.keyOf(x) !== C.keyOf(name)); if (left.length) state.draft[dk] = left.join(', '); else delete state.draft[dk]; } setList(d, s, listOf(d, s).filter(e => !e.ph)); };
+const doneWith = (d, s, name) => { const dk = d + s; if (name && state.draft[dk]) { const left = state.draft[dk].split(/[,\n]/).map(x => x.trim()).filter(x => x && C.keyOf(x) !== C.keyOf(name)); if (left.length) state.draft[dk] = left.join(', '); else delete state.draft[dk]; } const ph = listOf(d, s).filter(e => e.ph); setList(d, s, listOf(d, s).filter(e => !e.ph)); return ph; };
 function Guess(d, s, name) {
   const snack = s === 's', sizes = snack ? [['A bite', 80, .5], ['A small snack', 150, .65], ['A real snack', 250, .82], ['A big treat', 400, 1]] : [['Light', 350, .55], ['Normal', 600, .72], ['Big', 850, .87], ['Very big', 1150, 1]];
   const nm = h('input', { id: 'gn', type: 'text', maxlength: 60, autocomplete: 'off', placeholder: 'Pizza with friends', value: name || '' }), k = h('input', { id: 'gk', type: 'text', inputmode: 'numeric', maxlength: 5, autocomplete: 'off' }), p = h('input', { id: 'gp', type: 'text', inputmode: 'numeric', maxlength: 3, autocomplete: 'off' });
-  const add = once((kc, pr) => { const title = nm.value.trim() || (snack ? 'A snack' : C.NAMES[s] + ', a guess'); doneWith(d, s, name); addEntries(d, s, [C.guessEntry(title, kc, pr, now())]); go(dayPath(d)); });
+  const add = once((kc, pr) => { const title = nm.value.trim() || (snack ? 'A snack' : C.NAMES[s] + ', a guess'); const ph = doneWith(d, s, name); addEntries(d, s, [C.guessEntry(title, kc, pr, now())], null, ph); go(dayPath(d)); });
   return h('section', { cls: 'guess' }, head('meal/' + d + '/' + s, C.NAMES[s], 'A rough guess', 'Good enough beats an empty day. You can change it later.'),
     h('label', { cls: 'field', for: 'gn' }, h('span', {}, 'What was it? You can leave this empty.'), nm),
     h('div', { cls: 'sizes' }, sizes.map(([n, kc, z]) => { const art = A.plate(['glaze', '#6F9A86', ['pool-s', '#F3B544'], ...(z > .6 ? [['leaves', '#6FA85A']] : []), ...(z > .8 ? [['chunks-l', '#C98B55']] : []), ...(z === 1 ? [['strips', '#DE7F45']] : [])], n); art.style.width = z * 100 + '%'; return btn('', null, ev => add(kc, C.guessProtein(kc), ev), h('span', { cls: 'pl' }, art), h('b', {}, n), h('span', {}, 'about ' + C.fmt(kc))); })),
@@ -232,7 +232,7 @@ function Packet(d, s, name) {
       const kc = V(k), pr = V(p) || 0, gr = V(g), title = n.value.trim(); if (!title) return toast('Please give it a name.'); if (!(kc >= 0 && kc <= 950)) return toast('The kcal in 100 g should be between 0 and 950.'); if (!(pr >= 0 && pr <= 100)) return toast('The protein in 100 g should be between 0 and 100.'); if (!(gr > 0 && gr <= 3000)) return toast('Please say how much you had, in grams.');
       if (twice()) return;
       const food = { id: 'own-' + C.keyOf(title).replace(/[^a-z0-9]+/g, '-').slice(0, 40) + '-' + now().toString(36), n: title, k: kc, p: pr, u: [['portion', gr]] }; state.mem = { ...state.mem, own: { ...state.mem.own, [food.id]: food } };
-      const en = C.entry(food, gr, 1, 'portion', now()); state.mem = C.learn(state.mem, '', en); rebook(); doneWith(d, s, name); addEntries(d, s, [en]); go(dayPath(d));
+      const en = C.entry(food, gr, 1, 'portion', now()); state.mem = C.learn(state.mem, '', en); rebook(); const ph = doneWith(d, s, name); addEntries(d, s, [en], null, ph); go(dayPath(d));
   }
 }
 function Entry(d, s, id) {

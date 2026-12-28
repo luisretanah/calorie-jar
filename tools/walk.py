@@ -77,7 +77,7 @@ with sync_playwright() as pw:
         print('A photo for later')
         p.goto(U + '#/'); p.click('.pour >> nth=1'); p.set_input_files('input[type=file]', shot); p.wait_for_selector('.waiting'); ok('the day says a photo is waiting', 'lunch' in p.inner_text('.waiting')); p.click('.waiting'); ok('the photo is there', until(p, "!!document.querySelector('.photo img') && document.querySelector('.photo img').naturalWidth > 0"))
         p.reload(); ok('also after a restart', until(p, "!!document.querySelector('.photo img') && document.querySelector('.photo img').naturalWidth > 0"))
-        put(p, 'chicken with rice'); ok('writing it down clears the photo', p.locator('.waiting').count() == 0 and used(p, 1) > 200)
+        put(p, 'chicken with rice'); p.click('.undo'); p.wait_for_selector('.waiting'); ok('undo brings the waiting photo back', used(p, 1) == 0); p.click('.waiting'); ok('with its picture', until(p, "!!document.querySelector('.photo img') && document.querySelector('.photo img').naturalWidth > 0")); put(p, 'chicken with rice'); ok('writing it down clears the photo', p.locator('.waiting').count() == 0 and used(p, 1) > 200)
         p.reload(); p.wait_for_timeout(300); ok('and its picture is deleted', p.evaluate("new Promise(k => { const r = indexedDB.open('carafe', 1); r.onsuccess = () => { const q = r.result.transaction('photos').objectStore('photos').getAllKeys(); q.onsuccess = () => k(q.result.length); }; })") == 0)
 
         print('A recipe')
