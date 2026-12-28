@@ -6,7 +6,7 @@
 import base64, subprocess, sys, tempfile, os, datetime
 from playwright.sync_api import sync_playwright
 U, KIND = 'http://127.0.0.1:8794/', (sys.argv[1] if len(sys.argv) > 1 else 'chromium')
-PARTS = ['day', 'evening', 'narrow', 'wide'] + (['offline'] if KIND == 'chromium' else [])
+PARTS = ['day', 'evening', 'learn', 'narrow', 'wide'] + (['offline'] if KIND == 'chromium' else [])
 if len(sys.argv) < 3:
     runs = [subprocess.Popen([sys.executable, __file__, KIND, x], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True) for x in PARTS]; code = 0
     for x, r in zip(PARTS, runs): out = r.communicate()[0]; print(f'== {x}\n{out}'); code |= r.returncode
@@ -113,14 +113,42 @@ with sync_playwright() as pw:
         p.clock.set_system_time(datetime.datetime.fromisoformat('2026-03-11T01:30:00+01:00')); p.reload(); p.wait_for_selector('.today'); ok('half past one still belongs to the evening', left(p) == d1)
         p.clock.set_system_time(datetime.datetime.fromisoformat('2026-03-11T08:00:00+01:00')); p.reload(); p.wait_for_selector('.today'); ok('the morning starts full', left(p) == 1600)
         p.click('[aria-label="The day before"]'); p.wait_for_timeout(50); ok('yesterday can still be filled in', left(p) == d1 and 'Yesterday' in p.inner_text('h1')); p.click('.pour >> nth=3'); p.click('.quick .q >> nth=0'); p.click('.back'); ok('and it counts for yesterday', left(p) < d1); p.goto(U + '#/'); p.wait_for_timeout(50); ok('not for today', left(p) == 1600)
-        p.click('.pour.now'); ok('the next breakfast offers the last one', 'The same as' in p.inner_text('.same')); p.click('.same'); p.wait_for_selector('.today'); ok('in one tap', used(p, 0) > 150)
+        p.click('.pour.now'); ok('the next breakfast offers the last one', 'The same as' in p.inner_text('.same'), p.inner_text('.same')); p.click('.same'); p.wait_for_selector('.today'); ok('in one tap', used(p, 0) > 150)
+        c.close()
+
+    if PART == 'learn':
+        print('Two weeks later: it knows the person')
+        c, p = fresh(b, '2026-03-10T07:50:00'); ok('on the first morning there is one idea for breakfast', p.locator('.offer').count() == 1 and 'Breakfast idea' in p.inner_text('.offer small'), p.inner_text('.offer'))
+        n = p.inner_text('.offer b'); p.click('.offer .swap'); ok('another idea is another dish', p.inner_text('.offer b') != n); p.click('.offer a'); p.wait_for_selector('.recipe'); ok('a tap opens it', p.locator('.ing li').count() > 1)
+        p.goto(U + '#/tastes'); ok('with too little to go on it says so', 'three days' in p.inner_text('.guide'))
+        p.evaluate('''() => fetch('foods.json').then(r => r.json()).then(F => { const S = JSON.parse(localStorage['carafe.v1']), bk = Core.makeBook(F, {}); let m = S.mem;
+          for (let i = 1; i < 13; i++) { const d = Core.addDays('2026-03-10', -i), at = (t) => Core.read(bk, t).map(r => { const e = Core.entry(r.food, r.g, r.c, r.u, 1); m = Core.learn(m, '', e); return e; });
+            S.days[d] = { b: at('skyr with banana'), l: at(i % 2 ? 'chicken with rice' : 'lentil soup, bread'), d: at(i % 3 ? 'salmon with potatoes and broccoli' : 'spaghetti bolognese') }; } S.mem = m; localStorage['carafe.v1'] = JSON.stringify(S); })''')
+        p.goto(U + '#/'); p.reload(); p.wait_for_selector('.offer'); ok('the usual breakfast waits on the first screen', 'usual breakfast' in p.inner_text('.offer'), p.inner_text('.offer')); p.click('.offer button'); ok('one tap writes it all down', used(p, 0) > 100 and p.locator('.pour >> nth=0 >> .add').count() == 0)
+        p.click('.undo'); ok('undo takes it back', used(p, 0) == 0); p.wait_for_timeout(460); p.click('.offer button')
+        p.clock.set_system_time(datetime.datetime.fromisoformat('2026-03-10T17:30:00+01:00')); p.reload(); p.wait_for_selector('.today'); ok('a missing lunch is named before anything free', 'lunch' in p.inner_text('.guide') and 'free' not in p.inner_text('.guide'), p.inner_text('.guide'))
+        ok('after ten days it asks for the week, and can be put off', 'week is ready' in p.inner_text('.offer')); p.click('.offer .swap'); ok('then dinner comes', 'Dinner' in p.inner_text('.offer'), p.inner_text('.offer')); p.reload(); p.wait_for_selector('.offer'); ok('and it stays put off', 'Dinner' in p.inner_text('.offer'))
+        room = left(p); ok('the idea fits', int(p.inner_text('.offer strong')) <= room)
+        print('Love it, or not'); p.goto(U + '#/recipe/cod-beans/d'); p.click('text=I love this'); ok('a heart stays', p.get_attribute('.heart', 'aria-pressed') == 'true'); p.goto(U + '#/recipes/d'); ok('and shows in the list', p.locator('.loved').count() == 1 and 'Cod' in p.locator('.card').filter(has=p.locator('.loved')).inner_text())
+        p.goto(U + '#/recipe/tofu-curry/d'); p.click('text=Not for me'); ok('it says what happens', 'not be suggested' in p.inner_text('#toast')); p.goto(U + '#/recipes/d'); ok('the other one moves out of the way, and can be found again', 'Tofu' not in ' '.join(p.locator('.card').all_inner_texts()) and 'Tofu' in p.inner_text('.offlist'))
+        print('A whole day, worked out'); p.click('.wholeday'); p.wait_for_selector('.plan'); k = int(p.locator('.total b').nth(0).inner_text().replace(',', '')); ok('four dishes inside the number, with the protein', p.locator('.table li').count() == 4 and k <= 1600 and int(p.locator('.total b').nth(1).inner_text()) >= 90, k)
+        ok('the sum is right', sum(int(x.replace(',', '')) for x in p.locator('.table strong').all_inner_texts()) == k); ok('what is not wanted is not in it', 'Tofu' not in p.inner_text('.table'))
+        a = p.inner_text('.table'); p.click('text=Another day'); ok('another day is another day', p.inner_text('.table') != a); g = p.locator('.ing li').nth(0).inner_text()
+        p.evaluate("navigator.share = x => { window.sent = x; return Promise.resolve(); }; 0"); p.click('text=Send the shopping list'); s = p.evaluate('window.sent.text'); ok('the shopping list holds food and nothing else', s.startswith('Shopping list') and not any(w in s.lower() for w in ('kcal', 'calor', 'protein', '1600', '1,600')), s[:200])
+        d = p.locator('.table li').nth(0).locator('b').inner_text(); p.click('text=Keep this for tomorrow'); ok('it is kept', 'Kept.' in p.inner_text('.kept')); p.reload(); p.wait_for_selector('.plan'); ok('also after a restart', p.locator('.table li').nth(0).locator('b').inner_text() == d)
+        p.clock.set_system_time(datetime.datetime.fromisoformat('2026-03-11T07:30:00+01:00')); p.goto(U + '#/'); p.reload(); p.wait_for_selector('.offer'); ok('the next morning starts with the plan', 'Planned for breakfast' in p.inner_text('.offer') and d in p.inner_text('.offer'), p.inner_text('.offer'))
+        p.click('.offer a'); p.click('text=I ate this'); p.wait_for_selector('.today'); ok('then lunch is next', 'Planned for lunch' in p.inner_text('.offer'), p.inner_text('.offer'))
+        print('What it has learned, and the week'); p.goto(U + '#/tastes'); ok('protein by source, meals by habit', 'Salmon' in p.inner_text('.sources') and p.locator('.most li').count() == 3 and 'Skyr' in p.inner_text('.most')); ok('what is loved and what is not', 'Cod' in p.inner_text('.tastes') and 'Tofu' in p.inner_text('.tastes'))
+        p.goto(U + '#/weeks'); p.click('text=Look at it first'); s = p.inner_text('.sharebox pre'); ok('the week can be read before it is sent', 'Most often, lunch' in s and 'Tofu' in s and '1,600' not in s)
+        p.evaluate("window.got = null; navigator.canShare = () => true; navigator.share = x => { window.got = x; return Promise.resolve(); }; 0"); p.click('text=Send my last 7 days'); until(p, "!!JSON.parse(localStorage['carafe.v1']).sent"); f = p.evaluate('window.got.files[0].text()'); ok('exactly that is sent', f.split('--- for the app')[0].strip() == s.strip() and '"set"' not in f and '"mem"' not in f)
+        w = os.path.join(tempfile.gettempdir(), 'carafe-week-test.txt'); open(w, 'w', encoding='utf8').write(f); q = subprocess.run(['node', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'learn.js'), w], capture_output=True, text=True); ok('and the next release can learn from it', q.returncode == 0 and 'Cod' in q.stdout and 'Tofu' in q.stdout, q.stderr[:200])
         c.close()
 
     if PART in ('narrow', 'wide'):
         print('Every screen at every width')
         c, p = fresh(b, '2026-03-11T08:00:00')
         for d, m, x in (('2026-03-10', 'b', 'porridge and a banana'), ('2026-03-10', 'd', 'salmon with potatoes and broccoli'), ('2026-03-11', 'b', 'two eggs, toast with butter')): p.goto(U + f'#/meal/{d}/{m}'); put(p, x)
-        day = '2026-03-11'; paths = ['', f'day/2026-03-10', f'meal/{day}/b', f'meal/{day}/d', f'guess/{day}/d', f'guess/{day}/s', f'packet/{day}/s', 'recipes/b', 'recipes/s', 'weeks', 'numbers', 'about', 'nonsense/x/y', 'meal/2099-01-01/q', 'recipe/none'] + ['recipe/' + r for r in p.evaluate("fetch('recipes.json').then(r => r.json()).then(r => r.map(x => x.id))")]
+        day = '2026-03-11'; paths = ['', f'day/2026-03-10', f'meal/{day}/b', f'meal/{day}/d', f'guess/{day}/d', f'guess/{day}/s', f'packet/{day}/s', 'recipes/b', 'recipes/s', 'weeks', 'weeks/send', 'plan', 'tastes', 'numbers', 'about', 'nonsense/x/y', 'meal/2099-01-01/q', 'recipe/none'] + ['recipe/' + r for r in p.evaluate("fetch('recipes.json').then(r => r.json()).then(r => r.map(x => x.id))")]
         look = '''() => { const o = []; if (document.documentElement.scrollWidth > innerWidth) o.push('sideways ' + document.documentElement.scrollWidth);
           for (const e of document.querySelectorAll('#view *, #tabs *')) { if (e.closest('svg') || e.closest('.vh')) continue; const r = e.getBoundingClientRect(); if (!r.width) continue; if (r.right > innerWidth + 1 || r.left < -1) o.push('outside ' + e.className + ' ' + e.textContent.slice(0, 30));
             if (e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline' && e.clientWidth && (getComputedStyle(e).overflowX !== 'visible' || [...e.childNodes].some(n => n.nodeType === 3 && n.data.trim()))) o.push('clipped ' + e.className + ' ' + e.textContent.slice(0, 30));

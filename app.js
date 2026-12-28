@@ -2,7 +2,7 @@
    Text is only ever placed as text (textContent), never as markup. */
 (function () {
 'use strict';
-const C = Core, A = Art, VERSION = '1.0', KEY = 'carafe.v1';
+const C = Core, A = Art, VERSION = '1.1', KEY = 'carafe.v1';
 const $ = s => document.querySelector(s), view = $('#view'), tabs = $('#tabs');
 function h(tag, at, ...kids) {
   const el = document.createElement(tag);
@@ -17,13 +17,13 @@ function h(tag, at, ...kids) {
 const btn = (cls, label, fn, ...kids) => h('button', { type: 'button', cls, 'aria-label': label || undefined, on: { click: fn } }, ...kids);
 
 /* ---------- state ---------- */
-const EMPTY = { set: null, days: {}, mem: { uses: {}, portion: {}, words: {}, own: {}, seen: {} }, miss: {}, draft: {}, look: false };
+const EMPTY = { set: null, days: {}, mem: { uses: {}, portion: {}, words: {}, own: {}, seen: {}, love: {}, skip: {} }, miss: {}, draft: {}, look: false, plan: null, sent: null, later: null };
 let state = load(), saved = true;
 function load() {
   for (const k of [KEY, KEY + '.bak']) {
     try {
       const raw = localStorage.getItem(k); if (!raw) continue; const d = JSON.parse(raw);
-      if (d && typeof d === 'object') return { ...EMPTY, set: C.cleanSettings(d.set), days: keepPhotos(d.days), mem: C.cleanMem(d.mem), miss: d.miss || {}, draft: d.draft || {}, look: !!d.look, bak: d.bak };
+      if (d && typeof d === 'object') return { ...EMPTY, set: C.cleanSettings(d.set), days: keepPhotos(d.days), mem: C.cleanMem(d.mem), miss: d.miss || {}, draft: d.draft || {}, look: !!d.look, bak: d.bak, plan: C.cleanPlan(d.plan), sent: C.isDay(d.sent) ? d.sent : null, later: C.isDay(d.later) ? d.later : null };
     } catch (e) { /* the copy from the day before is tried next */ }
   }
   return structuredClone(EMPTY);
@@ -115,11 +115,11 @@ let main = null; // the carafe stays the same drawing, so it can pour
 function Today(d) {
   const set = state.set, t = C.dayTotals(dayOf(d), set), isT = d === today(), sl = C.slotNow(now());
   if (!main) main = A.carafe();
-  main.set(t.left / set.kcal, t.left, t.left < 0 ? 'over today' : isT ? 'left today' : 'left that day', main.day !== d); main.day = d;
+  main.set(t.left / set.kcal, t.left, t.left < 0 ? 'over today' : isT ? 'left today' : 'left that day', main.day !== d, Math.min(1, t.protein / set.protein)); main.day = d;
   const arrow = (to, ic, label, off) => off ? h('span', { cls: 'arrow off' }) : h('a', { cls: 'arrow', href: '#/' + dayPath(to), 'aria-label': label }, A.icon(ic));
   const pp = Math.min(1, t.protein / set.protein), fill = h('i'); fill.style.transform = 'scaleX(' + pp + ')';
-  const wait = C.SLOTS.filter(s => t.meals[s].photo);
-  return h('section', { cls: 'today' },
+  const wait = C.SLOTS.filter(s => t.meals[s].photo), offer = isT && Offer(d, t);
+  return h('section', { cls: 'today' + (offer ? ' offers' : '') },
     h('header', { cls: 'dayhead' }, arrow(C.addDays(d, -1), 'back', 'The day before'), h('h1', {}, dayName(d), h('small', {}, dateText(d))), arrow(C.addDays(d, 1), 'next', 'The day after', isT)),
     h('div', { cls: 'hero' }, main.el, h('p', { cls: 'vh' }, C.fmt(Math.abs(t.left)) + (t.left < 0 ? ' calories over' : ' calories left') + ' of ' + C.fmt(set.kcal))),
     h('p', { cls: 'guide' }, C.guide(t, set, now(), isT)),
@@ -130,7 +130,31 @@ function Today(d) {
       return h('a', { cls: 'pour' + (isT && s === sl ? ' now' : ''), href: '#/meal/' + d + '/' + s, 'aria-label': C.NAMES[s] + ': ' + m.k + ' of about ' + m.share + '. Add food.' },
         h('span', { cls: 'gl' }, A.glass(m.k, m.share), !m.has && h('span', { cls: 'add' }, A.icon('plus'))), h('b', {}, C.fmt(m.k)), h('span', { cls: 'of' }, 'of ' + C.fmt(m.share)), h('span', { cls: 'nm' }, C.NAMES[s]));
     })),
-    h('div', { cls: 'protein' }, A.icon('leaf'), h('span', {}, 'Protein'), h('span', { cls: 'bar' }, fill), h('span', { cls: 'val' }, h('b', {}, String(t.protein)), ' of ' + set.protein + ' g')));
+    h('div', { cls: 'protein' }, A.icon('leaf'), h('span', {}, 'Protein'), h('span', { cls: 'bar' }, fill), h('span', { cls: 'val' }, h('b', {}, String(t.protein)), ' of ' + set.protein + ' g')),
+    offer);
+}
+/* One offer for the next meal, never a list: what was planned, the usual breakfast, or a dish that fits what is left. */
+let turn = { day: '', n: 0 };
+const taste = d => C.tastes(state.days, state.mem, RECIPES, d);
+const planFor = d => state.plan && state.plan.day === d && C.SLOTS.every(s => RECIPES.some(r => r.id === state.plan[s])) ? state.plan : null;
+function Offer(d, t) {
+  const next = C.nextMeal(t, state.set, now()), wk = weekReady(d);
+  if (wk && (!next || next.slot === 's' || (wk > 10 && new Date(now()).getHours() >= 17))) return h('div', { cls: 'offer' }, h('a', { href: '#/weeks/send' }, h('span', { cls: 'plus' }, A.icon('share')), h('span', {}, h('small', {}, 'Once a week'), h('b', {}, 'Your week is ready to send'))), btn('swap', 'Not this week', () => { state.later = d; save(); render(true); }, A.icon('close')));
+  if (!next) return null; const s = next.slot, nm = C.NAMES[s].toLowerCase(), plan = planFor(d);
+  const dish = (r, top, c, swap) => h('div', { cls: 'offer' }, h('a', { href: '#/recipe/' + r.id + '/' + s }, A.plate(r.art, r.id), h('span', {}, h('small', {}, top), h('b', {}, r.n), h('span', { cls: 'nums' }, h('strong', {}, C.fmt(r.k * c)), ' kcal', h('em', {}, Math.round(r.p * c) + ' g protein')))), swap);
+  if (plan) return dish(RECIPES.find(r => r.id === plan[s]), 'Planned for ' + nm, s === 's' ? 1 : plan.c, null);
+  const usual = s === 'b' ? C.usualMeal(state.days, s, d) : null, k = usual && usual.list.reduce((a, e) => a + e.k, 0);
+  if (usual && k <= next.room) return h('div', { cls: 'offer' }, btn('', null, once(() => { for (const e of usual.list) state.mem = C.learn(state.mem, '', e); rebook(); addEntries(d, s, usual.list.map(e => C.copyEntry(e, now()))); render(true); }), h('span', {}, h('small', {}, 'Your usual ' + nm), h('b', {}, usual.list.map(e => e.n).join(', '))), h('span', { cls: 'k' }, C.fmt(k)), h('span', { cls: 'plus' }, A.icon('plus'))));
+  const T = taste(d), list = C.ideas(RECIPES, T, s, next.room, d); if (!list.length) return null; if (turn.day !== d + s) turn = { day: d + s, n: 0 };
+  const r = list[turn.n % list.length];
+  return dish(r, C.why(r, T) ? C.NAMES[s] + ': ' + C.why(r, T).replace(/^./, c => c.toLowerCase()) : s === 's' ? 'Something small' : C.NAMES[s] + ' idea', 1, list.length > 1 && btn('swap', 'Another idea', () => { turn.n++; render(true); }, A.icon('swap')));
+}
+/* Once a week, when there is something to send, and after the meals of the day; from the tenth day on also before dinner. Says how many days have passed. */
+function weekReady(d) {
+  if (!keeps() || [state.sent, state.later].some(x => x && x > C.addDays(d, -7))) return false; let n = 0, first = d;
+  for (const k of Object.keys(state.days)) if (C.dayTotals(state.days[k], state.set).logged) { if (k < first) first = k; if (k > C.addDays(d, -7) && k <= d) n++; }
+  const since = [first, state.sent, state.later].filter(Boolean).sort().pop(), gone = Math.round((C.parseDay(d) - C.parseDay(since)) / 864e5);
+  return gone >= 6 && n >= 3 ? gone : 0;
 }
 
 /* ---------- a meal ---------- */
@@ -180,13 +204,13 @@ function Meal(d, s) {
     if (msg) setList(d, s, list.filter(e => !e.ph));
     edits = {}; openRow = null; rebook(); addEntries(d, s, add, msg, msg ? ph : null); if (left.length) render(true); else go(dayPath(d));
   }
-  const usual = C.again(state.days, s, d, 6), last = C.lastMeal(state.days, s, d), quick = [...usual, ...STARTERS[s].map(i => C.food(book, i)).filter(f => f && ![...list, ...usual].some(e => e.f === f.id)).map(f => { const l = C.line(book, f, {}, ''); return C.entry(f, l.g, l.c, l.u, 0); })];
+  const usual = C.again(state.days, s, d, 6), most = C.usualMeal(state.days, s, d), last = most || C.lastMeal(state.days, s, d), quick = [...usual, ...STARTERS[s].map(i => C.food(book, i)).filter(f => f && ![...list, ...usual].some(e => e.f === f.id)).map(f => { const l = C.line(book, f, {}, ''); return C.entry(f, l.g, l.c, l.u, 0); })];
   const addOne = e => { const c = C.copyEntry(e, now()); state.mem = C.learn(state.mem, '', c); rebook(); addEntries(d, s, [c]); render(true); };
   rest.append(
     list.length > 0 ? h('div', { cls: 'have' }, h('h2', {}, 'Written down'), h('ul', { cls: 'rows' }, list.map(e => e.ph ? Photo(d, s, e) : h('li', { cls: 'row' }, h('a', { cls: 'line', href: '#/entry/' + d + '/' + s + '/' + encodeURIComponent(e.i) }, h('span', { cls: 'what' }, h('b', {}, e.n), h('span', {}, C.describe(e), h('i', {}, 'change'))), h('span', { cls: 'k' }, C.fmt(e.k))))))) : '',
-    last && !list.some(e => !e.ph) ? btn('same', null, once(() => { addEntries(d, s, last.list.map(e => C.copyEntry(e, now()))); go(dayPath(d)); }), h('span', {}, h('b', {}, 'The same as ' + (last.day === C.addDays(d, -1) ? 'the day before' : 'last ' + C.parseDay(last.day).toLocaleDateString('en-US', { weekday: 'long' }))), h('span', {}, last.list.map(e => e.n).join(', '))), h('span', { cls: 'k' }, C.fmt(last.list.reduce((a, e) => a + e.k, 0)))) : '',
+    last && !list.some(e => !e.ph) ? btn('same', null, once(() => { addEntries(d, s, last.list.map(e => C.copyEntry(e, now()))); go(dayPath(d)); }), h('span', {}, h('b', {}, most ? 'Your usual ' + C.NAMES[s].toLowerCase() : 'The same as ' + (last.day === C.addDays(d, -1) ? 'the day before' : 'last ' + C.parseDay(last.day).toLocaleDateString('en-US', { weekday: 'long' }))), h('span', {}, last.list.map(e => e.n).join(', '))), h('span', { cls: 'k' }, C.fmt(last.list.reduce((a, e) => a + e.k, 0)))) : '',
     h('h2', {}, usual.length > 2 ? 'Your usual' : 'Quick picks'),
-    h('ul', { cls: 'quick' }, quick.slice(0, 6).map(e => h('li', {}, btn('q', 'Add ' + e.n + ', ' + C.describe(e), once(() => addOne(e)), h('span', {}, h('b', {}, e.n), h('span', {}, C.describe(e) + ' ·\u00a0' + C.fmt(e.k))), A.icon('plus'))))),
+    h('ul', { cls: 'quick' }, quick.slice(0, 6).map(e => h('li', {}, btn('q', 'Add ' + e.n + ', ' + C.describe(e), once(() => addOne(e)), h('span', {}, h('b', {}, e.n), h('span', {}, C.describe(e) + ', ', h('strong', {}, C.fmt(e.k)))), A.icon('plus'))))),
     h('h2', {}, 'Other ways'),
     h('div', { cls: 'ways' }, h('a', { href: '#/guess/' + d + '/' + s }, A.icon('guess'), 'Ate out? Guess'), h('label', {}, A.icon('camera'), 'Photo for later', h('input', { type: 'file', accept: 'image/*', capture: 'environment', cls: 'vh', on: { change: ev => takePhoto(ev.target, d, s) } })), h('a', { href: '#/recipes/' + s + '/' + d }, A.icon('bowl'), 'A recipe'), h('a', { href: '#/packet/' + d + '/' + s }, A.icon('packet'), 'From a packet')));
   draw();
@@ -232,10 +256,10 @@ function Guess(d, s, name) {
 }
 function Packet(d, s, name) {
   const f = (id, label, at) => { const i = h('input', { id, type: 'text', autocomplete: 'off', ...at }); return [i, h('label', { cls: 'field', for: id }, h('span', {}, label), i)]; };
-  const [n, nl] = f('pn', 'What is it?', { maxlength: 60, value: name || '', placeholder: 'My usual yogurt' }), [k, kl] = f('pk', 'kcal in 100 g', { inputmode: 'decimal', maxlength: 6 }), [p, pl] = f('pp', 'Protein in 100 g', { inputmode: 'decimal', maxlength: 5 }), [g, gl] = f('pg', 'How much you had, in g or ml', { inputmode: 'decimal', maxlength: 5 });
+  const [n, nl] = f('pn', 'What is it?', { maxlength: 60, value: name || '', placeholder: 'My usual yogurt' }), [k, kl] = f('pk', [h('i', { cls: 'dot' }, '1'), 'kcal in 100 g'], { inputmode: 'decimal', maxlength: 6 }), [p, pl] = f('pp', [h('i', { cls: 'dot' }, '2'), 'Protein in 100 g'], { inputmode: 'decimal', maxlength: 5 }), [g, gl] = f('pg', 'How much you had, in g or ml', { inputmode: 'decimal', maxlength: 5 });
   const V = i => parseFloat(i.value.replace(',', '.')), out = h('p', { cls: 'guide', 'aria-live': 'polite' }), show = () => { const a = V(k) * V(g) / 100; out.textContent = isFinite(a) ? 'That is ' + C.fmt(a) + ' calories.' : ''; };
   for (const i of [k, g]) i.addEventListener('input', show);
-  return h('section', { cls: 'packet' }, head('meal/' + d + '/' + s, C.NAMES[s], 'From a packet', 'Copy it once from the back of the packet. Next time Carafe knows it.'),
+  return h('section', { cls: 'packet' }, head('meal/' + d + '/' + s, C.NAMES[s], 'From a packet', 'Copy it once from the back of the packet. Next time Carafe knows it.'), A.label(),
     h('form', { on: { submit: e => { e.preventDefault(); keep(); } } }, nl, h('div', { cls: 'two' }, kl, pl), gl, out, h('button', { cls: 'main', type: 'submit' }, 'Keep it and add it')));
   function keep() {
       const kc = V(k), pr = V(p) || 0, gr = V(g), title = n.value.trim(); if (!title) return toast('Please give it a name.'); if (!(kc >= 0 && kc <= 950)) return toast('The kcal in 100 g should be between 0 and 950.'); if (!(pr >= 0 && pr <= 100)) return toast('The protein in 100 g should be between 0 and 100.'); if (!(gr > 0 && gr <= 3000)) return toast('Please say how much you had, in grams.');
@@ -257,17 +281,20 @@ function Entry(d, s, id) {
 
 /* ---------- recipes ---------- */
 function Recipes(s, d) {
-  const t = C.dayTotals(dayOf(d), state.set), left = t.left, all = RECIPES.filter(r => r.meal === s || (s === 'l' && r.meal === 'd') || (s === 'd' && r.meal === 'l')).sort((a, b) => (a.meal !== s) - (b.meal !== s));
-  const fits = all.filter(r => r.k <= left), more = all.filter(r => r.k > left), tail = d === today() ? '' : '/' + d;
-  const card = r => h('a', { cls: 'card', href: '#/recipe/' + r.id + '/' + s + tail }, A.plate(r.art, r.id), h('span', {}, h('b', {}, r.n), h('span', { cls: 'nums' }, h('strong', {}, String(r.k)), ' kcal', h('em', {}, r.p + ' g protein')), h('span', { cls: 'soft small' }, r.min + ' minutes')));
+  const t = C.dayTotals(dayOf(d), state.set), left = t.left, T = taste(d), all = RECIPES.filter(r => r.meal === s || (s === 'l' && r.meal === 'd') || (s === 'd' && r.meal === 'l')).sort((a, b) => (T.love[b.id] || 0) - (T.love[a.id] || 0) || (a.meal !== s) - (b.meal !== s) || C.rate(b, T, '') - C.rate(a, T, '')), off = all.filter(r => T.skip[r.id]);
+  const fits = all.filter(r => r.k <= left && !T.skip[r.id]), more = all.filter(r => r.k > left && !T.skip[r.id]), tail = d === today() ? '' : '/' + d;
+  const card = r => h('a', { cls: 'card', href: '#/recipe/' + r.id + '/' + s + tail }, A.plate(r.art, r.id), h('span', {}, h('b', {}, r.n), h('span', { cls: 'nums' }, h('strong', {}, String(r.k)), ' kcal', h('em', {}, r.p + ' g protein')), h('span', { cls: 'soft small' }, r.min + ' minutes')), T.love[r.id] && h('span', { cls: 'loved' }, A.icon('heart')));
+  const pd = planDay(), plan = planFor(pd) || C.makeDay(RECIPES, state.set, taste(pd), pd), whole = plan && planSum(plan);
   return h('section', { cls: 'recipes' }, h('header', { cls: 'head' }, h('h1', {}, 'Recipes'), h('p', { cls: 'sub' }, left > 0 ? 'You have ' + C.fmt(left) + ' left ' + (d === today() ? 'today.' : 'that day.') : 'Something light, or something for tomorrow.')),
+    whole && h('a', { cls: 'wholeday', href: '#/plan' }, h('span', { cls: 'fan' }, C.SLOTS.map(x => { const r = RECIPES.find(y => y.id === plan[x]); return A.plate(r.art, r.id); })), h('b', {}, (pd === today() ? 'Today' : 'Tomorrow') + (planFor(pd) ? ', as planned' : ', worked out for you')), h('span', {}, C.fmt(whole.k) + ' calories, ' + whole.p + ' g of protein'), A.icon('next')),
     h('div', { cls: 'seg', role: 'tablist' }, C.SLOTS.map(x => h('a', { role: 'tab', 'aria-selected': String(x === s), cls: x === s ? 'on' : '', href: '#/recipes/' + x + tail }, C.NAMES[x]))),
-    fits.length > 0 && h('div', { cls: 'cards' }, fits.map(card)), more.length > 0 && h('h2', {}, fits.length ? 'A little more than you have left' : 'For another day'), more.length > 0 && h('div', { cls: 'cards' }, more.map(card)));
+    fits.length > 0 && h('div', { cls: 'cards' }, fits.map(card)), more.length > 0 && h('h2', {}, fits.length ? 'A little more than you have left' : 'For another day'), more.length > 0 && h('div', { cls: 'cards' }, more.map(card)),
+    off.length > 0 && h('p', { cls: 'offlist' }, 'Not for you: ', off.map((r, i) => [i ? ', ' : '', h('a', { href: '#/recipe/' + r.id + '/' + s + tail }, r.n)])));
 }
 let people = 1;
 function Recipe(id, s, d) {
   const r = RECIPES.find(x => x.id === id); if (!r) { go('recipes'); return h('section'); }
-  let c = 1; const kEl = h('b'), pEl = h('b'), ing = h('ul', { cls: 'ing' }), add = h('span'), amount = h('span', { cls: 'amt' });
+  const pl = planFor(d); let c = pl && pl[s] === id && s !== 's' ? pl.c : 1; const kEl = h('b'), pEl = h('b'), ing = h('ul', { cls: 'ing' }), add = h('span'), amount = h('span', { cls: 'amt' });
   const share = state.set.share[s];
   const qty = i => { const g = i[1] * people; if (i.length > 2) { const n = g / i[4], q = Math.round(n * 4) / 4; return [C.fmt2(q) + ' ' + (q > 1 ? i[3] : i[2]), C.fmt(g) + ' g']; } return [C.fmt(g) + ' g', '']; };
   const draw = () => {
@@ -275,33 +302,73 @@ function Recipe(id, s, d) {
     ing.replaceChildren(...r.ing.map(i => { const [q, sub] = qty(i); return h('li', {}, h('span', {}, i[0]), h('span', {}, q, sub && h('small', {}, sub))); }));
     seg.replaceChildren(...[1, 2, 4].map(n => btn(n === people ? 'on' : '', null, () => { people = n; draw(); }, 'For ' + n)));
   };
-  const seg = h('div', { cls: 'seg small' });
+  const seg = h('div', { cls: 'seg small' }), M = state.mem, flip = (on, other) => { const a = { ...M[on] }, b = { ...M[other] }, was = !!a[id]; if (was) delete a[id]; else { a[id] = 1; delete b[id]; } state.mem = { ...M, [on]: a, [other]: b }; save(); render(true); if (on === 'skip' && !was) toast('It will not be suggested again.', () => { state.mem = { ...state.mem, love: M.love, skip: M.skip }; save(); render(true); }); };
   const el = h('section', { cls: 'recipe' }, back('recipes/' + s + (d === today() ? '' : '/' + d), 'Recipes'), h('div', { cls: 'dish' }, A.plate(r.art, r.id)), h('h1', {}, r.n),
     h('p', { cls: 'facts' }, h('span', {}, kEl, 'kcal'), h('span', {}, pEl, 'g protein'), h('span', {}, h('b', {}, String(r.min)), 'minutes')),
+    h('div', { cls: 'pair mid' }, h('button', { type: 'button', cls: 'chip heart' + (M.love[id] ? ' on' : ''), 'aria-pressed': String(!!M.love[id]), on: { click: () => flip('love', 'skip') } }, A.icon('heart'), 'I love this'), h('button', { type: 'button', cls: 'chip' + (M.skip[id] ? ' on' : ''), 'aria-pressed': String(!!M.skip[id]), on: { click: () => flip('skip', 'love') } }, A.icon('hide'), 'Not for me')),
     h('p', { cls: 'soft center' }, Math.abs(r.k - share) <= 40 ? 'Fits your ' + C.NAMES[s].toLowerCase() + ' of about ' + C.fmt(share) + '.' : r.k < share ? C.fmt(share - r.k) + ' less than your ' + C.NAMES[s].toLowerCase() + ' share.' : C.fmt(r.k - share) + ' more than your ' + C.NAMES[s].toLowerCase() + ' share.'),
     h('div', { cls: 'ate' }, Stepper(() => { c = Math.max(0.5, c - 0.5); draw(); }, () => { c = Math.min(4, c + 0.5); draw(); }, 'of it'), amount, btn('main', null, once(() => { addEntries(d, s, [C.recipeEntry(r, c, now())]); go(dayPath(d)); }), add)),
     h('div', { cls: 'ingh' }, h('h2', {}, 'You need'), seg), ing, h('h2', {}, 'How to make it'), h('ol', { cls: 'how' }, r.steps.map(x => h('li', {}, x))), h('p', { cls: 'soft small' }, 'The numbers are for one portion, worked out from the ingredients.'));
   draw(); return el;
 }
 
+/* ---------- a whole day, worked out ---------- */
+let again = 0;
+const planDay = () => { const d = today(), used = C.dayTotals(dayOf(d), state.set).logged; return planFor(d) || (!used && new Date(now()).getHours() < 11 && new Date(now()).getHours() >= 3) ? d : C.addDays(d, 1); };
+const planSum = p => C.SLOTS.map(s => C.planEntry(p, s, RECIPES, 0)).reduce((a, e) => ({ k: a.k + e.k, p: a.p + e.p }), { k: 0, p: 0 });
+function Plan() {
+  const d = planDay(), kept = planFor(d), plan = kept || C.makeDay(RECIPES, state.set, taste(d), d + (again ? '#' + again : '')); if (!plan) { go('recipes'); return h('section'); }
+  const sum = planSum(plan), left = state.set.kcal - sum.k, word = d === today() ? 'today' : 'tomorrow', dishes = C.SLOTS.map(s => [s, RECIPES.find(r => r.id === plan[s])]), size = s => s === 's' ? 1 : plan.c;
+  const list = C.shopping(dishes.map(([s, r]) => [r, size(s) * people])), seg = h('div', { cls: 'seg small' }, [1, 2, 4].map(n => btn(n === people ? 'on' : '', null, () => { people = n; render(true); }, 'For ' + n)));
+  const text = 'Shopping list\n\n' + list.buy.map(([n, q, same]) => '- ' + (same ? q : n + ', ' + q)).join('\n') + (list.home.length ? '\n\nProbably at home: ' + list.home.join(', ') : '') + '\n';
+  return h('section', { cls: 'plan' }, h('header', { cls: 'head' }, back('recipes', 'Recipes'), h('h1', {}, word === 'today' ? 'Today, worked out' : 'Tomorrow, worked out')),
+    h('p', { cls: 'total' }, h('span', {}, h('b', {}, C.fmt(sum.k)), 'calories'), h('span', {}, h('b', {}, String(sum.p)), 'g of protein')),
+    h('p', { cls: 'soft center' }, (sum.p >= state.set.protein ? 'Your protein is in it' : 'Protein comes close') + (left >= 30 ? ', and ' + C.fmt(left) + ' stays free.' : '.')),
+    h('ol', { cls: 'table' }, dishes.map(([s, r]) => h('li', {}, h('a', { href: '#/recipe/' + r.id + '/' + s + (d === today() ? '' : '/' + d) }, A.plate(r.art, r.id), h('span', {}, h('small', {}, C.NAMES[s] + (size(s) !== 1 ? ', ' + C.fmt2(size(s)) + ' portions' : '')), h('b', {}, r.n), h('span', { cls: 'nums' }, h('strong', {}, C.fmt(r.k * size(s))), ' kcal')))))),
+    kept ? h('p', { cls: 'kept' }, A.icon('leaf'), 'Kept. The first screen shows each dish when it is time.') : btn('main', null, once(() => { state.plan = { ...plan, day: d }; save(); render(true); toast('Kept for ' + word, () => { state.plan = null; save(); render(true); }); }), 'Keep this for ' + word),
+    btn('quiet', null, once(() => { state.plan = kept ? null : state.plan; again++; save(); render(true); }), kept ? 'Make a different day' : 'Another day'),
+    h('div', { cls: 'ingh' }, h('h2', {}, 'To buy'), seg), h('ul', { cls: 'ing' }, list.buy.map(([n, q]) => h('li', {}, h('span', {}, n), h('span', {}, q)))), list.home.length > 0 && h('p', { cls: 'soft small home' }, 'Probably at home: ' + list.home.join(', ') + '.'),
+    btn('main second', null, once(async () => { try { if (navigator.share) { await navigator.share({ text }); return; } } catch (e) { if (e && e.name === 'AbortError') return; } try { await navigator.clipboard.writeText(text); toast('The list is copied.'); } catch (e) { toast('The list could not be copied.'); } }), A.icon('share'), 'Send the shopping list'));
+}
+
+/* ---------- what it has learned ---------- */
+function Tastes() {
+  const k = C.likes(state.days, state.mem, RECIPES, today()), hd = head('weeks', 'Weeks', 'What Carafe has learned');
+  const mine = on => RECIPES.filter(r => state.mem[on][r.id]), row = (title, on) => mine(on).length > 0 && [h('h2', {}, title), h('div', { cls: 'shelf' }, mine(on).map(r => h('a', { href: '#/recipe/' + r.id + '/' + r.meal }, A.plate(r.art, r.id), h('span', {}, r.n))))];
+  if (k.days < 3) return h('section', { cls: 'tastes' }, hd, h('div', { cls: 'soon' }, A.glass(k.days || 0.4, 4.5, { nomark: true }), h('p', { cls: 'guide' }, 'Write down three days and this page fills up: what you eat most, and where your protein comes from.')), row('You love', 'love'), row('Not for you', 'skip'));
+  const src = k.sources, rest = Math.max(0, k.protein - src.reduce((a, x) => a + x.g, 0)), all = [...src, ...(rest > 0.5 ? [{ n: 'Everything else', g: rest }] : [])], L = A.layers(all.map(x => x.g / k.protein));
+  const lab = h('ul', { cls: 'sources' }, all.map((x, i) => { const dot = h('i'); dot.style.background = L.colors[i]; return h('li', {}, dot, h('b', {}, x.n), h('span', {}, 'about ' + Math.max(1, Math.round(x.g)) + ' g a day')); }).reverse());
+  return h('section', { cls: 'tastes' }, hd,
+    h('h2', {}, 'Where your protein comes from'), h('div', { cls: 'proteins' }, L.el, lab),
+    h('h2', {}, 'What you have most'), h('ul', { cls: 'most' }, C.SLOTS.filter(s => k.meals[s].times > 0).map(s => h('li', {}, A.glass(k.meals[s].k, state.set.share[s]), h('span', {}, h('b', {}, C.NAMES[s]), h('span', {}, k.meals[s].top.slice(0, 3).map(x => x.n).join(', '))), h('span', { cls: 'k' }, C.fmt(k.meals[s].k), h('small', {}, 'usually'))))),
+    row('You love', 'love'), row('Not for you', 'skip'),
+    Object.keys(state.miss).length > 0 && [h('h2', {}, 'Words it does not know yet'), h('p', { cls: 'soft' }, Object.keys(state.miss).slice(-12).join(', ') + '. They go along when you send your week, so they can be added.')],
+    h('p', { cls: 'soft small end' }, 'Worked out on this phone from your last four weeks. It chooses the ideas you see first.'));
+}
+
 /* ---------- weeks ---------- */
 function Weeks() {
-  const set = state.set, t = today(), mon = C.monday(t), w = C.week(state.days, set, mon), first = Object.keys(state.days).filter(d => C.dayTotals(state.days[d], set).logged).sort()[0], old = [];
+  const set = state.set, t = today(), mon = C.monday(t), w = C.week(state.days, set, mon, t), first = Object.keys(state.days).filter(d => C.dayTotals(state.days[d], set).logged).sort()[0], old = [];
   for (let m = C.addDays(mon, -7), i = 0; first && m >= C.monday(first) && i < 26; m = C.addDays(m, -7), i++) old.push(C.week(state.days, set, m));
   const letter = d => C.parseDay(d).toLocaleDateString('en-US', { weekday: 'short' }).slice(0, 2);
-  const say = w.n === 0 ? 'Nothing written down this week yet. Any day is a good day to start.' : 'On the ' + (w.n === 1 ? 'day' : w.n + ' days') + ' you wrote down: about ' + C.fmt(w.kcal) + ' calories and ' + w.protein + ' g of protein a day.';
+  const is = x => 'about ' + C.fmt(x.kcal) + ' a day, ' + (x.kcal <= set.kcal ? 'inside your ' : 'a little more than your ') + C.fmt(set.kcal) + ', with ' + x.protein + ' g of protein.';
+  const say = w.n ? 'On the ' + (w.n === 1 ? 'day' : w.n + ' days') + ' you wrote down: ' + is(w) : old[0] && old[0].n ? 'The week has just begun. Last week was ' + is(old[0]) : w.days.some(x => x.logged) ? 'The first day is in. From tomorrow on, this line tells you how the week is going.' : 'Nothing written down this week yet. Any day is a good day to start.', leafy = x => x.logged && x.protein >= set.protein;
   const range = s => { const a = C.parseDay(s), b = C.parseDay(C.addDays(s, 6)), f = { month: 'short', day: 'numeric' }; return a.toLocaleDateString('en-US', f).replace(' ', '\u00a0') + ' to ' + (a.getMonth() === b.getMonth() ? b.getDate() : b.toLocaleDateString('en-US', f).replace(' ', '\u00a0')); };
   return h('section', { cls: 'weeks' }, h('header', { cls: 'head' }, h('h1', {}, 'This week')),
-    h('div', { cls: 'week' }, w.days.map(x => x.day > t ? h('span', { cls: 'wd later' }, A.glass(0, 1, { nomark: true }), h('b', {}, letter(x.day)), h('small', {}, ' ')) : h('a', { cls: 'wd' + (x.day === t ? ' now' : ''), href: '#/' + dayPath(x.day), 'aria-label': C.parseDay(x.day).toLocaleDateString('en-US', { weekday: 'long' }) + ': ' + (x.logged ? C.fmt(x.used) : 'nothing written down') }, A.glass(x.used, set.kcal), h('b', {}, letter(x.day)), h('small', {}, x.logged ? C.fmt(x.used) : ' ')))),
-    h('p', { cls: 'soft center small' }, 'The mark on each glass is ' + C.fmt(set.kcal) + '.'), h('p', { cls: 'guide' }, say),
-    old.length > 0 && h('h2', {}, 'Before that'), old.length > 0 && h('ul', { cls: 'old' }, old.map(o => h('li', {}, h('span', { cls: 'rng' }, range(o.start)), h('span', { cls: 'bars' }, o.days.map(x => { const i = h('i', { cls: x.logged ? '' : 'none' }); i.style.height = (x.logged ? Math.max(8, Math.min(100, x.used / set.kcal * 66)) : 6) + '%'; return h('a', { href: '#/' + dayPath(x.day), 'aria-label': dateText(x.day) + ': ' + (x.logged ? C.fmt(x.used) : 'nothing written down') }, i); })), h('span', { cls: 'avg' }, o.n ? [h('b', {}, C.fmt(o.kcal)), h('small', {}, o.protein + ' g protein')] : h('small', {}, 'a quiet week'))))),
-    h('div', { cls: 'sharebox' }, h('h2', {}, 'Send your week'), h('p', {}, 'One file with the last 7 days: what you ate, the totals, and every word Carafe did not know so far. You choose who gets it. Photos and your daily numbers stay here.'), btn('main', null, once(() => shareFile(C.addDays(t, -6), t, 'My last 7 days', 'week')), A.icon('share'), 'Send my last 7 days')),
+    h('div', { cls: 'week' }, w.days.map(x => x.day > t ? h('span', { cls: 'wd later' }, A.glass(0, 1, { nomark: true }), h('b', {}, letter(x.day)), h('small', {}, ' ')) : h('a', { cls: 'wd' + (x.day === t ? ' now' : ''), href: '#/' + dayPath(x.day), 'aria-label': C.parseDay(x.day).toLocaleDateString('en-US', { weekday: 'long' }) + ': ' + (x.logged ? C.fmt(x.used) : 'nothing written down') }, A.glass(x.used, set.kcal, { leaf: leafy(x) }), h('b', {}, letter(x.day)), h('small', {}, x.logged ? C.fmt(x.used) : ' ')))),
+    h('p', { cls: 'soft center small' }, 'The mark is ' + C.fmt(set.kcal) + '. A leaf means your protein was in it.'), h('p', { cls: 'guide' }, say),
+    old.length > 0 && h('h2', {}, 'Before that'), old.length > 0 && h('ul', { cls: 'old' }, old.map(o => h('li', {}, h('span', { cls: 'rng' }, range(o.start)), h('span', { cls: 'bars' }, o.days.map(x => { const i = h('i', { cls: x.logged ? '' : 'none' }); if (leafy(x)) i.append(h('u')); i.style.height = (x.logged ? Math.max(8, Math.min(100, x.used / set.kcal * 66)) : 6) + '%'; return h('a', { href: '#/' + dayPath(x.day), 'aria-label': dateText(x.day) + ': ' + (x.logged ? C.fmt(x.used) : 'nothing written down') }, i); })), h('span', { cls: 'avg' }, o.n ? [h('b', {}, C.fmt(o.kcal)), h('small', {}, o.protein + ' g protein')] : h('small', {}, 'a quiet week'))))),
+    h('a', { cls: 'learned', href: '#/tastes' }, A.layers([0.4, 0.25, 0.15, 0.2]).el, h('span', {}, h('b', {}, 'What Carafe has learned'), h('span', {}, 'What you eat most, and where your protein comes from.')), A.icon('next')),
+    h('div', { cls: 'sharebox' }, h('h2', {}, 'Send your week'), h('p', {}, 'One file with the last 7 days and their totals, what you have most often, the recipes you love or do not want, and every word Carafe did not know so far. Better recipes and foods come from it. You choose who gets it. Your photos and your targets stay here.'), btn('main', null, once(() => shareFile(C.addDays(t, -6), t, 'My last 7 days', 'week')), A.icon('share'), 'Send my last 7 days'),
+      h('details', {}, h('summary', {}, 'Look at it first'), h('pre', {}, weekText(t).split(C.MARK)[0].trim()))),
     h('nav', { cls: 'menu', 'aria-label': 'More' }, h('a', { href: '#/numbers' }, A.icon('sliders'), 'My numbers', A.icon('next')), btn('', null, once(() => shareFile('0000-00-00', '9999-99-99', 'Everything in Carafe', 'copy')), A.icon('box'), 'Keep a copy of everything', A.icon('next')), btn('', null, pickCopy, A.icon('in'), 'Bring a copy back', A.icon('next')), h('a', { href: '#/about' }, A.icon('info'), 'About Carafe', A.icon('next'))));
 }
+const weekText = t => C.exportText(state, C.addDays(t, -6), t, 'My last 7 days', false, C.likes(state.days, state.mem, RECIPES, t));
+const sentNow = kind => { if (kind === 'week') { state.sent = today(); save(); } };
 async function shareFile(from, to, title, kind) {
-  const text = C.exportText(state, from, to, title, kind === 'copy'), name = 'carafe-' + kind + '-' + today() + '.txt', file = new File([text], name, { type: 'text/plain' });
-  try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file] }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
-  const u = URL.createObjectURL(file), a = h('a', { href: u, download: name }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 10000); toast('Saved as ' + name);
+  const text = kind === 'copy' ? C.exportText(state, from, to, title, true) : weekText(to), name = 'carafe-' + kind + '-' + today() + '.txt', file = new File([text], name, { type: 'text/plain' });
+  try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file] }); sentNow(kind); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+  const u = URL.createObjectURL(file), a = h('a', { href: u, download: name }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 10000); sentNow(kind); toast('Saved as ' + name);
 }
 function pickCopy() {
   const i = h('input', { type: 'file', accept: '.txt,text/plain' });
@@ -316,8 +383,7 @@ function Numbers() {
   return h('section', { cls: 'numbers' }, head('weeks', 'Weeks', 'My numbers'), row('Calories a day', set.kcal, '', () => bump(set.kcal - 50, set.protein), () => bump(set.kcal + 50, set.protein)), row('Protein a day', set.protein, ' g', () => bump(set.kcal, set.protein - 5), () => bump(set.kcal, set.protein + 5)),
     h('h2', {}, 'How the day is poured'), h('p', { cls: 'soft' }, 'A starting idea. What you take from one meal goes to “in between”.'),
     h('div', { cls: 'glasses still' }, C.SLOTS.map(s => h('span', { cls: 'pour' }, h('span', { cls: 'gl' }, A.glass(set.share[s], set.kcal / 2.4, { nomark: true })), h('span', { cls: 'nm' }, C.NAMES[s])))),
-    ['b', 'l', 'd'].map(s => row(C.NAMES[s], set.share[s], '', () => sh(s, -10), () => sh(s, 10))), h('div', { cls: 'num' }, h('span', {}, 'In between'), h('span', { cls: 'soft small' }, 'the rest'), h('b', {}, C.fmt(set.share.s))),
-    h('p', { cls: 'sum' }, C.SLOTS.map(s => C.fmt(set.share[s])).join(' + ') + ' = ' + C.fmt(set.kcal)));
+    ['b', 'l', 'd'].map(s => row(C.NAMES[s], set.share[s], '', () => sh(s, -10), () => sh(s, 10))), h('div', { cls: 'num' }, h('span', {}, 'In between'), h('span', { cls: 'soft small' }, 'the rest'), h('b', {}, C.fmt(set.share.s))));
 }
 let sure = false;
 function About() {
@@ -326,7 +392,7 @@ function About() {
     h('p', {}, 'Household portions are averages, so the numbers steer you well but are never exact. Carafe does arithmetic. It does not give medical advice.'),
     h('h2', {}, 'Where the numbers come from'), h('p', {}, 'Max Rubner-Institut (2025): Bundeslebensmittelschlüssel (BLS), Version 4.0, Karlsruhe, DOI 10.25826/Data20251217-134202-0, license ', h('a', { href: 'https://creativecommons.org/licenses/by/4.0/', target: '_blank', rel: 'noopener noreferrer' }, 'CC BY 4.0'), '. Changes: a selection of foods, English names, values rounded, some mixed into dishes.'), h('p', {}, 'U.S. Department of Agriculture, Agricultural Research Service: FoodData Central, FNDDS 2021-2023 and SR Legacy, public domain (CC0). Selected, renamed, and rounded.'),
     h('p', { cls: 'soft small' }, 'Version ' + VERSION),
-    btn('quiet', null, () => { if (!sure) { sure = true; render(true); return; } sure = false; localStorage.removeItem(KEY); localStorage.removeItem(KEY + '.bak'); state = structuredClone(EMPTY); rebook(); photos.tidy(); location.hash = '#/'; render(); toast('Everything is erased.'); }, sure ? 'Yes, erase all my days for good' : 'Erase everything on this phone'), sure && btn('quiet', null, () => { sure = false; render(true); }, 'No, keep it'));
+    btn('quiet', null, () => { if (!sure) { sure = true; render(true); return; } sure = false; localStorage.removeItem(KEY); localStorage.removeItem(KEY + '.bak'); state = structuredClone(EMPTY); rebook(); photos.tidy(); turn = { day: '', n: 0 }; again = 0; location.hash = '#/'; render(); toast('Everything is erased.'); }, sure ? 'Yes, erase all my days for good' : 'Erase everything on this phone'), sure && btn('quiet', null, () => { sure = false; render(true); }, 'No, keep it'));
 }
 
 /* ---------- drawing the screen ---------- */
@@ -337,12 +403,12 @@ function render(stay) {
   if (!state.set) { el = Welcome(); tab = null; }
   else if (a === 'day') el = Today(okDay(b));
   else if (a === 'meal') el = Meal(okDay(b), okSlot(c)); else if (a === 'guess') el = Guess(okDay(b), okSlot(c), d); else if (a === 'packet') el = Packet(okDay(b), okSlot(c), d); else if (a === 'entry') el = Entry(okDay(b), okSlot(c), d);
-  else if (a === 'recipes') { el = Recipes(okSlot(b), okDay(c)); tab = 'recipes'; } else if (a === 'recipe') { el = Recipe(b, okSlot(c), okDay(d)); tab = 'recipes'; }
-  else if (a === 'weeks') { el = Weeks(); tab = 'weeks'; } else if (a === 'numbers') { el = Numbers(); tab = 'weeks'; } else if (a === 'about') { el = About(); tab = 'weeks'; }
+  else if (a === 'recipes') { el = Recipes(okSlot(b), okDay(c)); tab = 'recipes'; } else if (a === 'recipe') { el = Recipe(b, okSlot(c), okDay(d)); tab = 'recipes'; } else if (a === 'plan') { el = Plan(); tab = 'recipes'; }
+  else if (a === 'weeks') { el = Weeks(); tab = 'weeks'; } else if (a === 'tastes') { el = Tastes(); tab = 'weeks'; } else if (a === 'numbers') { el = Numbers(); tab = 'weeks'; } else if (a === 'about') { el = About(); tab = 'weeks'; }
   else el = Today(today());
   view.replaceChildren(el); tabs.hidden = !tab;
   tabs.replaceChildren(...[['today', '', 'Today'], ['recipes', 'recipes', 'Recipes'], ['weeks', 'weeks', 'Weeks']].map(([k, p, n]) => h('a', { href: '#/' + p, cls: k === tab ? 'on' : '', 'aria-current': k === tab ? 'page' : null }, A.icon(k), h('span', {}, n))));
-  if (stay) scrollTo(0, y); else if (path !== lastPath) { scrollTo(0, 0); if (lastPath !== null) view.focus({ preventScroll: true }); }
+  if (stay) scrollTo(0, y); else if (a === 'weeks' && b === 'send' && path !== lastPath) $('.sharebox').scrollIntoView({ block: 'center' }); else if (path !== lastPath) { scrollTo(0, 0); if (lastPath !== null) view.focus({ preventScroll: true }); }
   lastPath = path;
 }
 addEventListener('hashchange', () => render());

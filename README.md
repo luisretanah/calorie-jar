@@ -7,6 +7,13 @@ What is left of the day, in one number. A small calorie and protein tracker for 
 - **No library, no framework, no AI.** Plain JavaScript: `core.js` does the arithmetic and reads sentences, `art.js` draws, `app.js` shows the screens.
 - It does arithmetic and gives no medical advice.
 
+## How it learns
+
+- It counts, on the phone, which foods and dishes are written down, and recent weeks count more than old ones. From that come the usual breakfast in one tap, the order of the recipes, the idea for the next meal, and a whole day worked out inside the number.
+- "I love this" and "Not for me" on a recipe count more than any habit, and both can be taken back.
+- Nothing is sent by itself. "Send my last 7 days" opens the share sheet with one readable text file, and the person sees what is in it before choosing who gets it. The targets and photos are not in it.
+- `node tools/learn.js <that file>` turns such a file into a list for the next release: unknown words, guessed meals, foods from packets, loved and unwanted recipes. It stores nothing. Files like that never belong in this repository.
+
 ## Where the numbers come from
 
 | Source | License | Used for |

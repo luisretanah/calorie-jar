@@ -158,3 +158,66 @@ test('a bare large number means grams, and nothing is accepted that a restart wo
   const r = one('40 plates of pasta'); assert.equal(C.cleanEntry(C.entry(r.food, r.g, r.c, r.u, 1)), null);
   for (const s of ['two eggs', 'chicken 200', 'half a pizza', '3 kg of melon']) { const x = one(s), en = C.entry(x.food, x.g, x.c, x.u, 1); assert.deepEqual(C.cleanEntry(en), en, s); }
 });
+
+/* ---------- learning ---------- */
+const dayOf = (...rows) => { const o = {}; for (const [s, ...es] of rows) o[s] = es; return o; };
+const ate = (id, k = 200, p = 20) => { const f = F.find(x => x.id === id); return { i: C.uid(), n: f.n, k, p, f: id, g: 100, c: 1, u: 'portion', t: 1 }; };
+const D0 = '2026-12-28', back = n => C.addDays(D0, -n), mid = C.makeSettings(1500, 95);
+test('what is eaten often moves its recipes up, what is not wanted is never suggested', () => {
+  const none = C.tastes({}, {}, R, D0), days = {}; for (let i = 1; i < 12; i++) days[back(i)] = dayOf(['d', ate('salmon')]);
+  const T = C.tastes(days, {}, R, D0), at = (t, id) => C.ideas(R, t, 'd', 600, '').findIndex(r => r.id === id);
+  assert.ok(at(T, 'salmon-tray') < 2, 'salmon first'); assert.ok(at(T, 'salmon-tray') <= at(none, 'salmon-tray')); assert.equal(C.why(R.find(r => r.id === 'salmon-tray'), T), 'You often have salmon'); assert.equal(C.why(R.find(r => r.id === 'tofu-curry'), T), '');
+  const no = C.tastes(days, { skip: { 'salmon-tray': 1 } }, R, D0); assert.equal(at(no, 'salmon-tray'), -1);
+  for (let i = 0; i < 30; i++) { const p = C.makeDay(R, mid, no, 'x' + i); assert.ok(![p.b, p.l, p.d, p.s].includes('salmon-tray')); }
+  assert.equal(C.why(R.find(r => r.id === 'light-ragu'), C.tastes({}, { love: { 'light-ragu': 1 } }, R, D0)), 'One you love');
+});
+test('a dish from yesterday is not suggested again today', () => {
+  const days = { [back(1)]: { d: [C.recipeEntry(R.find(r => r.id === 'light-ragu'), 1, 1)] } }, T = C.tastes(days, {}, R, D0), l = C.ideas(R, T, 'd', 600, D0);
+  assert.ok(l.findIndex(r => r.id === 'light-ragu') > l.length - 4);
+});
+test('an idea always fits into what is left, and later meals keep their share', () => {
+  const T = C.tastes({}, {}, R, D0), noon = at(12), t = C.dayTotals({ b: [e(400)] }, mid), n = C.nextMeal(t, mid, noon);
+  assert.equal(n.slot, 'l'); assert.ok(n.room <= t.left - mid.share.d); for (const r of C.ideas(R, T, 'l', n.room, '')) assert.ok(r.k <= n.room);
+  assert.equal(C.nextMeal(C.dayTotals({ b: [e(300)], l: [e(500)], d: [e(400, 80)] }, mid), mid, at(20)), null, 'protein is in, nothing more is offered');
+  assert.equal(C.nextMeal(C.dayTotals({ b: [e(300)], l: [e(500)], d: [e(400, 10)] }, mid), mid, at(20)).slot, 's');
+  assert.equal(C.nextMeal(t, mid, at(1)), null); assert.deepEqual(C.ideas(R, T, 'd', 200, ''), []);
+});
+test('a whole day stays inside the number, for many people and many days', () => {
+  const T = C.tastes({}, {}, R, D0), seen = new Set();
+  for (const [k, p] of [[1200, 80], [1300, 90], [1500, 95], [1600, 90], [1800, 110], [2100, 130], [2600, 150], [3300, 160], [4000, 200]]) for (let i = 0; i < 25; i++) {
+    const s = C.makeSettings(k, p), plan = C.makeDay(R, s, T, D0 + i), es = ['b', 'l', 'd', 's'].map(x => C.planEntry(plan, x, R, 1)), sum = es.reduce((a, x) => a + x.k, 0), pr = es.reduce((a, x) => a + x.p, 0);
+    assert.ok(sum <= k, k + ': ' + sum); assert.ok(sum >= k * 0.8, k + ' too little: ' + sum); assert.ok(pr >= p, k + ' protein ' + pr); assert.notEqual(plan.l, plan.d); if (k === 1500) seen.add([plan.b, plan.l, plan.d, plan.s].join());
+    assert.deepEqual(C.cleanPlan({ ...plan, day: D0 }), { day: D0, c: plan.c, b: plan.b, l: plan.l, d: plan.d, s: plan.s });
+  }
+  assert.ok(seen.size > 15, 'another day is another day: ' + seen.size);
+  const every = Object.fromEntries(R.map(r => [r.id, 1])); assert.ok(C.makeDay(R, mid, C.tastes({}, { skip: every }, R, D0), 'a'), 'also when nothing is wanted');
+});
+test('the shopping list adds up and says nothing about the person', () => {
+  const a = R.find(r => r.id === 'eggs-toast'), b = R.find(r => r.id === 'spinach-omelet'), l = C.shopping([[a, 2], [b, 2]]);
+  assert.deepEqual(l.buy.find(x => x[0] === 'Egg').slice(0, 2), ['Egg', '8 eggs']); assert.ok(l.home.includes('Olive oil')); assert.doesNotMatch(JSON.stringify(l), /kcal|calor|protein"/i);
+  const all = C.shopping(R.map(r => [r, 1])), names = new Set(R.flatMap(r => r.ing.map(i => i[0]))); assert.equal(all.buy.length + all.home.length, names.size, 'nothing is lost');
+});
+test('the usual meal is found only when it is usual', () => {
+  const days = {}; for (const i of [1, 2, 4]) days[back(i)] = dayOf(['b', ate('skyr'), ate('banana')]); assert.equal(C.usualMeal(days, 'b', D0).n, 3);
+  delete days[back(4)]; assert.equal(C.usualMeal(days, 'b', D0), null); assert.equal(C.usualMeal({}, 'b', D0), null);
+});
+test('what it has learned adds up', () => {
+  const days = { [back(0)]: dayOf(['b', ate('boiled-egg', 143, 12)], ['l', ate('chicken-breast', 193, 36)]), [back(1)]: dayOf(['l', ate('chicken-breast', 193, 36)], ['d', C.recipeEntry(R.find(r => r.id === 'chicken-rice'), 1, 1)]), [back(40)]: dayOf(['b', ate('banana', 100, 1)]) };
+  const l = C.likes(days, { love: { edamame: 1 }, skip: { 'cod-beans': 1, gone: 1 } }, R, D0); assert.equal(l.days, 2); assert.equal(l.sources[0].n, 'Chicken'); assert.equal(Math.round(l.sources[0].g * 2), 36 + 36 + R.find(r => r.id === 'chicken-rice').p); assert.equal(l.meals.l.top[0].c, 2);
+  assert.equal(l.love.length, 1); assert.equal(l.skip.length, 1); assert.equal(l.meals.b.times, 1, 'only the last four weeks');
+});
+test('the week to send says what it holds, and holds no target', () => {
+  const days = { [D0]: dayOf(['l', ate('chicken-breast')]) }, mem = { uses: { 'red-wine': 214 }, portion: {}, words: {}, own: {}, seen: {}, love: { edamame: 1 }, skip: {} }, t = C.exportText({ set: mid, days, mem, miss: {} }, back(6), D0, 'x', false, C.likes(days, mem, R, D0));
+  assert.match(t, /Most often, lunch: Chicken breast \(1\)/); assert.match(t, /Recipes to love: Edamame/); assert.doesNotMatch(t, /1500|1,500|red-wine/); assert.equal(C.importText(t).days[D0].l.length, 1); assert.deepEqual(C.importText(t).mem.love, {});
+});
+test('hostile tastes and plans are cleaned', () => {
+  const m = C.cleanMem(JSON.parse('{"love":{"edamame":1,"__proto__":1,"toString":1,"a b":1,"x":2},"skip":"no"}')); assert.deepEqual(m.love, { edamame: 1 }); assert.deepEqual(m.skip, {});
+  for (const p of [null, 1, {}, { day: D0, c: 1 }, { day: 'x', c: 1, b: 'a', l: 'a', d: 'a', s: 'a' }, { day: D0, c: 99, b: 'a', l: 'a', d: 'a', s: 'a' }, { day: D0, c: 1, b: '../x', l: 'a', d: 'a', s: 'a' }, { day: D0, c: 1, b: 'constructor', l: 'a', d: 'a', s: 'a' }]) assert.equal(C.cleanPlan(p), null);
+  const T = C.tastes({ [D0]: { b: [{ i: 'a', n: 'constructor __proto__ toString', k: 1, p: 1, r: 'constructor', c: 1 }] } }, {}, R, D0); assert.ok(Number.isFinite(C.rate(R[0], T, ''))); assert.deepEqual(C.kin('constructor toString'), []);
+});
+test('a meal that is not written down comes before anything free', () => {
+  const t = C.dayTotals({ b: [e(300)] }, mid); assert.match(C.guide(t, mid, at(17), true), /Keep \d+ for dinner\. If you had lunch, a rough guess is enough\./); assert.match(C.guide(t, mid, at(12), true), /free for something in between/);
+});
+test('the running day is shown but not averaged', () => {
+  const w = C.week({ '2026-12-28': { b: [e(100)] }, '2026-12-29': { b: [e(1000)] } }, mid, '2026-12-28', '2026-12-29'); assert.equal(w.n, 1); assert.equal(w.kcal, 100); assert.equal(w.days[1].used, 1000);
+});

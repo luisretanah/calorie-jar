@@ -59,6 +59,7 @@ function guide(t, set, now, isToday) {
   if (t.left < 0) return fmt(-t.left) + ' over for today. One day changes little, tomorrow the carafe is full again.';
   if (open.length) {
     const keep = open.reduce((a, s) => a + set.share[s], 0), free = t.left - keep;
+    if (missed.length) return 'Keep ' + fmt(Math.min(keep, Math.max(0, t.left))) + ' for ' + low(open) + '. If you had ' + low(missed) + ', a rough guess is enough.';
     if (free > 20) return 'Keep ' + fmt(keep) + ' for ' + low(open) + '. ' + fmt(free) + ' is free for something in between.';
     if (free >= -20) return 'What is left is for ' + low(open) + '.';
     return low(open).replace(/^./, c => c.toUpperCase()) + (open.length > 1 ? ' together' : '') + ' can be about ' + fmt(t.left) + '.';
@@ -297,21 +298,118 @@ function lastMeal(days, slot, day) { // the whole meal from last time, if it was
   }
   return null;
 }
+/* ---------- tastes: what the days say about what is liked, worked out on the phone ---------- */
+/* One word per ingredient family, so that "boiled egg", "omelet" and a recipe with eggs count together. */
+const KIN = {};
+for (const line of ['chicken', 'turkey', 'beef burger steak bolognese ragu meatball goulash', 'pork schnitzel', 'ham bacon salami prosciutto', 'salmon', 'cod fish pollock trout halibut', 'tuna', 'shrimp prawn', 'egg omelet shakshuka', 'yogurt skyr quark', 'cottage', 'cheese parmesan mozzarella gouda emmental', 'feta', 'lentil', 'bean chili', 'chickpea hummus falafel', 'tofu edamame', 'pasta spaghetti penne noodle lasagna macaroni', 'rice risotto', 'potato', 'bread toast roll baguette sandwich wrap', 'oat porridge muesli granola', 'berry blueberry strawberry raspberry', 'banana', 'apple', 'avocado', 'tomato', 'cucumber', 'broccoli', 'spinach', 'pepper', 'mushroom', 'zucchini', 'chocolate cocoa', 'milk cappuccino latte macchiato', 'almond nut walnut peanut hazelnut cashew'])
+  for (const w of line.split(' ')) KIN[w] = line.split(' ')[0];
+const KIN_SAY = { cod: 'white fish', egg: 'eggs', yogurt: 'yogurt or skyr', cottage: 'cottage cheese', bean: 'beans', lentil: 'lentils', chickpea: 'chickpeas', potato: 'potatoes', oat: 'oats', berry: 'berries', apple: 'apples', banana: 'bananas', tomato: 'tomatoes', mushroom: 'mushrooms', pepper: 'peppers', almond: 'nuts' };
+const QUIET = new Set(['bread', 'tomato', 'cucumber', 'pepper', 'cheese', 'milk']); // in so many dishes that they explain nothing
+const kin = name => [...new Set(keyOf(name).split(' ').map(w => Object.hasOwn(KIN, w) ? KIN[w] : null).filter(Boolean))];
+const RANK = [...new Set(Object.values(KIN))]; // meat, fish, eggs, dairy, and beans come first: they carry the protein
+const source = (e, byId) => { const r = e.r && byId.get(e.r), f = (r ? [...parts(r)].filter(x => x[1] >= 0.5).map(x => x[0]) : kin(e.n)).sort((a, b) => RANK.indexOf(a) - RANK.indexOf(b))[0]; return f ? (KIN_SAY[f] || f).replace(/^./, c => c.toUpperCase()) : e.n; };
+const parts = r => { const out = new Map(); r.ing.forEach((i, n) => { for (const f of kin(i[0])) out.set(f, Math.max(out.get(f) || 0, [1, 0.7, 0.5][n] || 0.2)); }); return out; }; // the first ingredients make the dish
+function tastes(days, mem, recipes, day) {
+  const fam = {}, last = {}, byId = new Map(recipes.map(r => [r.id, r]));
+  for (let i = 0; i < 60; i++) {
+    const d = days[addDays(day, -i)]; if (!d) continue; const w = Math.pow(0.5, i / 21);
+    for (const s of SLOTS) for (const e of d[s] || []) {
+      if (!real(e)) continue; const r = e.r && byId.get(e.r);
+      if (r) { if (!(r.id in last)) last[r.id] = i; for (const [f, x] of parts(r)) fam[f] = (fam[f] || 0) + w * x; } else for (const f of kin(e.n)) fam[f] = (fam[f] || 0) + w;
+    }
+  }
+  return { fam, last, love: (mem && mem.love) || {}, skip: (mem && mem.skip) || {}, day };
+}
+const liking = (T, f) => { const x = Object.hasOwn(T.fam, f) ? T.fam[f] : 0; return x / (x + 2); };
+function dice(text) { let a = 2166136261; for (const c of text) a = Math.imul(a ^ c.charCodeAt(0), 16777619); a ^= a >>> 13; a = Math.imul(a, 1540483477); return ((a ^ (a >>> 15)) >>> 0) / 4294967296; } // the same day always gives the same ideas
+function rate(r, T, seed) {
+  let a = 0, b = 0; for (const [f, y] of parts(r)) { const x = QUIET.has(f) ? y * 0.3 : y; a += x * liking(T, f); b += x; }
+  const ago = Object.hasOwn(T.last, r.id) ? T.last[r.id] : 99;
+  return (b ? a / b : 0) + (T.love[r.id] ? 0.7 : 0) + Math.min(r.p, 45) / 45 * 0.3 + dice((seed || '') + r.id) * 0.4 - (ago < 2 ? 1.2 : ago < 4 ? 0.6 : ago < 7 ? 0.25 : 0);
+}
+function why(r, T) { // one short, true reason, or none
+  if (T.love[r.id]) return 'One you love';
+  const top = [...parts(r)].filter(([f, x]) => x >= 0.5 && !QUIET.has(f)).map(([f, x]) => [liking(T, f), f, x]).sort((a, b) => b[0] * b[2] - a[0] * a[2])[0];
+  return top && top[0] >= 0.5 ? 'You often have ' + (KIN_SAY[top[1]] || top[1]) : '';
+}
+const suits = (r, s) => r.meal === s || (s === 'l' && r.meal === 'd') || (s === 'd' && r.meal === 'l');
+function ideas(recipes, T, slot, room, seed) { // what fits into what is left, the best first
+  return recipes.filter(r => suits(r, slot) && !T.skip[r.id] && r.k <= room).map(r => [rate(r, T, seed) - (r.meal === slot ? 0 : 0.2), r]).sort((a, b) => b[0] - a[0]).map(x => x[1]);
+}
+/* The next meal that is still open today, and how much may go into it while the later ones keep their share. */
+function nextMeal(t, set, now) {
+  const h = new Date(now).getHours(), sl = slotNow(now); if (h < DAY_ENDS) return null;
+  const from = sl === 's' ? 3 : SLOTS.indexOf(sl), open = ['b', 'l', 'd'].filter((s, i) => i >= from && !t.meals[s].has);
+  if (open.length) { const s = open[0], room = t.left - open.slice(1).reduce((a, x) => a + set.share[x], 0); return { slot: s, room: Math.min(room, Math.max(set.share[s] * 1.15, set.share[s] + 40)) }; }
+  return t.logged && t.left >= 120 && set.protein - t.protein >= 10 ? { slot: 's', room: t.left } : null;
+}
+/* A whole day out of the recipes: under the number, with the protein, and close to what is liked. */
+function makeDay(recipes, set, T, seed) {
+  const pool = s => { const all = recipes.filter(r => suits(r, s)), ok = all.filter(r => !T.skip[r.id]); return (ok.length ? ok : all).map(r => ({ r, v: rate(r, T, seed + s) - (r.meal === s ? 0 : 0.25), f: [...parts(r).keys()][0] })); };
+  const B = pool('b'), L = pool('l'), D = pool('d'), S = pool('s'), full = [B, L, D, S].reduce((a, x) => a + x.reduce((n, y) => n + y.r.k, 0) / Math.max(1, x.length), 0) || 1; // what four average dishes come to
+  const sizes = [0.75, 1, 1.25, 1.5, 1.75, 2, 2.5, 3].filter(c => Math.abs(c - set.kcal / full) <= 0.3); let best = null;
+  for (const c of sizes.length ? sizes : [1]) for (const l of L) for (const d of D) {
+    if (l.r === d.r) continue; const base = l.v + d.v - (l.f === d.f ? 0.8 : 0);
+    for (const b of B) for (const s of S) {
+      const k = Math.round(b.r.k * c) + Math.round(l.r.k * c) + Math.round(d.r.k * c) + s.r.k, p = Math.round(b.r.p * c) + Math.round(l.r.p * c) + Math.round(d.r.p * c) + s.r.p;
+      const v = base + b.v + s.v - (k > set.kcal ? 5 + (k - set.kcal) * 0.05 : 0) - Math.max(0, set.kcal - k - 60) * 0.002 - Math.max(0, set.protein - p) * 0.08;
+      if (!best || v > best.v) best = { v, c, b: b.r.id, l: l.r.id, d: d.r.id, s: s.r.id };
+    }
+  }
+  if (!best) return null; const { v, ...plan } = best; return plan;
+}
+const planEntry = (plan, slot, recipes, now) => { const r = recipes.find(x => x.id === plan[slot]); return r ? recipeEntry(r, slot === 's' ? 1 : plan.c, now) : null; };
+function cleanPlan(p) {
+  if (!p || typeof p !== 'object' || !isDay(p.day) || num(p.c, 0.5, 3) === null) return null; const o = { day: p.day, c: p.c };
+  for (const s of SLOTS) { if (typeof p[s] !== 'string' || !/^[a-z0-9-]{1,40}$/.test(p[s]) || !safeKey(p[s])) return null; o[s] = p[s]; } return o;
+}
+/* What to buy: the same thing from several dishes becomes one line. No calories and no names of days in it. */
+function shopping(list) { // [[recipe, portions], ...]
+  const sums = new Map(); for (const [r, c] of list) for (const i of r.ing) { const x = sums.get(i[0]) || { n: i[0], g: 0, u: null }; x.g += i[1] * c; if (i.length > 2) x.u = [i[2], i[3], i[4]]; sums.set(i[0], x); }
+  const buy = [], home = []; for (const x of sums.values()) {
+    const one = x.u && !/spoon/.test(x.u[0]);
+    if (!one && x.g / Math.max(1, list.length / 4) <= 16) home.push(x.n);
+    else if (one) { const q = Math.ceil(x.g / x.u[2] - 0.05); buy.push([x.n, q + ' ' + (q > 1 ? x.u[1] : x.u[0]), x.n.toLowerCase() === x.u[0]]); }
+    else buy.push([x.n, fmt(Math.ceil(x.g / 10) * 10) + ' g']);
+  }
+  return { buy, home };
+}
+/* The same meal again and again: worth one tap. */
+function usualMeal(days, slot, day) {
+  const seen = new Map(); let had = 0;
+  for (let i = 1; i < 29; i++) {
+    const l = (((days[addDays(day, -i)] || {})[slot]) || []).filter(real); if (!l.length) continue; had++;
+    const k = l.map(sameKey).sort().join('#'), x = seen.get(k) || { n: 0, list: l }; x.n++; seen.set(k, x);
+  }
+  const top = [...seen.values()].sort((a, b) => b.n - a.n)[0]; return top && top.n >= 3 && top.n * 3 >= had ? top : null;
+}
+/* For the page "What Carafe has learned" and for the week that is sent. */
+function likes(days, mem, recipes, day) {
+  const byId = new Map(recipes.map(r => [r.id, r])), top = {}, prot = new Map(), meal = {}; let n = 0, all = 0;
+  for (const s of SLOTS) { top[s] = new Map(); meal[s] = [0, 0]; }
+  for (let i = 0; i < 28; i++) {
+    const d = days[addDays(day, -i)]; if (!d) continue; let any = false;
+    for (const s of SLOTS) { const l = (d[s] || []).filter(real); if (!l.length) continue; any = true; meal[s][0]++; meal[s][1] += sum(l, 'k'); for (const e of l) { const k = keyOf(e.n), x = top[s].get(k) || { n: e.n, c: 0 }; x.c++; top[s].set(k, x); const o = source(e, byId), q = prot.get(o) || { n: o, p: 0 }; q.p += e.p; prot.set(o, q); all += e.p; } }
+    if (any) n++;
+  }
+  const names = o => recipes.filter(r => (o || {})[r.id]).map(r => r.n), src = [...prot.values()].filter(x => x.p > 0).sort((a, b) => b.p - a.p).slice(0, 4).map(x => ({ n: x.n, g: n ? x.p / n : 0 }));
+  return { days: n, protein: n ? all / n : 0, sources: src, meals: Object.fromEntries(SLOTS.map(s => [s, { times: meal[s][0], k: meal[s][0] ? Math.round(meal[s][1] / meal[s][0]) : 0, top: [...top[s].values()].sort((a, b) => b.c - a.c).slice(0, 5) }])), love: names(mem.love), skip: names(mem.skip) };
+}
 const copyEntry = (e, now) => { const c = { ...e, i: uid(now), t: now }; return c; };
 
 /* ---------- weeks ---------- */
-function week(days, set, start) {
+function week(days, set, start, open) { // open: the day that is still running, shown but not averaged
   const list = []; let n = 0, k = 0, p = 0;
   for (let i = 0; i < 7; i++) {
     const d = addDays(start, i), t = dayTotals(days[d], set); list.push({ day: d, used: t.used, protein: t.protein, logged: t.logged });
-    if (t.logged) { n++; k += t.used; p += t.protein; }
+    if (t.logged && d !== open) { n++; k += t.used; p += t.protein; }
   }
   return { start, days: list, n, kcal: n ? Math.round(k / n) : 0, protein: n ? Math.round(p / n) : 0 };
 }
 
 /* ---------- the file to send or keep ---------- */
 const MARK = '--- for the app, please leave this part as it is ---';
-function exportText(state, from, to, title, whole) { // whole: the copy to keep; without it only these days and the unknown words leave the phone
+function exportText(state, from, to, title, whole, like) { // whole: the copy to keep; without it only these days and the unknown words leave the phone
   const days = {}; const L = [title, ''];
   for (const d of Object.keys(state.days).sort()) {
     if (d < from || d > to) continue;
@@ -321,9 +419,13 @@ function exportText(state, from, to, title, whole) { // whole: the copy to keep;
     L.push(parseDay(d).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }) + ': ' + fmt(t.used) + ' kcal, ' + t.protein + ' g protein');
     for (const s of SLOTS) if (clean[s]) L.push('  ' + NAMES[s] + ' (' + fmt(sum(clean[s], 'k')) + '): ' + clean[s].map(e => e.n + (describe(e) ? ', ' + describe(e) : '')).join('; '));
   }
+  if (like) {
+    for (const s of SLOTS) if (like.meals[s].top.length) L.push((s === 'b' ? '\n' : '') + 'Most often, ' + NAMES[s].toLowerCase() + ': ' + like.meals[s].top.map(x => x.n + ' (' + x.c + ')').join(', '));
+    if (like.love.length) L.push('Recipes to love: ' + like.love.join(', ')); if (like.skip.length) L.push('Recipes not to suggest: ' + like.skip.join(', '));
+  }
   const miss = Object.keys(state.miss || {});
   if (miss.length) L.push('', 'Words the list did not know: ' + miss.join(', '));
-  const data = { app: 'carafe', v: 1, from, to, days, miss: state.miss || {}, ...(whole ? { set: state.set, mem: state.mem } : {}) };
+  const data = { app: 'carafe', v: 1, from, to, days, miss: state.miss || {}, ...(like ? { like: { meals: Object.fromEntries(SLOTS.map(s => [s, like.meals[s].top])), love: like.love, skip: like.skip } } : {}), ...(whole ? { set: state.set, mem: state.mem } : {}) };
   return L.join('\n') + '\n\n' + MARK + '\n' + JSON.stringify(data) + '\n';
 }
 const str = (v, n) => typeof v === 'string' ? v.slice(0, n) : '';
@@ -349,11 +451,12 @@ function cleanSettings(s) {
   return { kcal: k, protein: p, share: ok ? { b: sh.b, l: sh.l, d: sh.d, s: sh.s } : suggestShares(k) };
 }
 function cleanMem(m) {
-  const o = { uses: {}, portion: {}, words: {}, own: {}, seen: {} }; m = m && typeof m === 'object' ? m : {};
+  const o = { uses: {}, portion: {}, words: {}, own: {}, seen: {}, love: {}, skip: {} }; m = m && typeof m === 'object' ? m : {};
   const each = (x, fn) => { if (x && typeof x === 'object') for (const [k, v] of Object.entries(x).slice(0, 3000)) if (safeKey(k)) fn(k, v); };
   each(m.uses, (k, v) => { if (num(v, 0, 1e6) !== null) o.uses[k] = v; });
   each(m.portion, (k, v) => { if (v && num(v.g, 0.1, 5000) !== null && num(v.c, 0.1, 100) !== null) o.portion[k] = { g: v.g, c: v.c, u: str(v.u, 40) }; });
   each(m.words, (k, v) => { if (safeKey(v)) o.words[k] = v; });
+  for (const part of ['love', 'skip']) each(m[part], (k, v) => { if (v === 1 && /^[a-z0-9-]{1,40}$/.test(k)) o[part][k] = 1; });
   for (const part of ['own', 'seen']) each(m[part], (k, v) => { const f = cleanFood(v); if (f && f.id === k) o[part][k] = f; });
   return o;
 }
@@ -380,10 +483,10 @@ function merge(state, file) { // bringing a copy back never removes anything tha
     for (const s of SLOTS) if (v[s]) { const have = new Set((o[s] || []).map(e => e.i)); o[s] = [...(o[s] || []), ...v[s].filter(e => !have.has(e.i))]; }
     days[d] = o;
   }
-  const mem = {}; for (const k of ['uses', 'portion', 'words', 'own', 'seen']) mem[k] = { ...file.mem[k], ...((state.mem || {})[k] || {}) };
+  const mem = {}; for (const k of ['uses', 'portion', 'words', 'own', 'seen', 'love', 'skip']) mem[k] = { ...file.mem[k], ...((state.mem || {})[k] || {}) };
   return { ...state, set: state.set || file.set, days, mem, miss: { ...file.miss, ...(state.miss || {}) } };
 }
 
-const Core = { SLOTS, NAMES, LIMITS, today, addDays, monday, parseDay, isDay, slotNow, suggestShares, setShare, makeSettings, dayTotals, guide, fmt, fmt2, listWords, keyOf, makeBook, addMore, food, search, read, line, choosePortion, entry, recipeEntry, guessEntry, guessProtein, rescale, describe, many, learn, again, lastMeal, copyEntry, week, exportText, importText, merge, cleanSettings, cleanDays, cleanMem, cleanFood, cleanEntry, kcalOf, protOf, uid, MARK };
+const Core = { SLOTS, NAMES, LIMITS, today, addDays, monday, parseDay, isDay, slotNow, suggestShares, setShare, makeSettings, dayTotals, guide, fmt, fmt2, listWords, keyOf, makeBook, addMore, food, search, read, line, choosePortion, entry, recipeEntry, guessEntry, guessProtein, rescale, describe, many, learn, again, lastMeal, copyEntry, week, exportText, importText, merge, cleanSettings, cleanDays, cleanMem, cleanFood, cleanEntry, cleanPlan, kin, tastes, rate, why, suits, ideas, nextMeal, makeDay, planEntry, shopping, usualMeal, likes, kcalOf, protOf, uid, MARK };
 if (typeof module !== 'undefined' && module.exports) module.exports = Core; else root.Core = Core;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

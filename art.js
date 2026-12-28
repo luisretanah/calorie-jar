@@ -37,6 +37,8 @@ function carafe() {
   const wetR = s('rect', { x: 0, width: 320, height: 400 }), dryR = s('rect', { x: 0, y: -10, width: 320 });
   const text = c => s('g', { class: c, 'text-anchor': 'middle' }, s('text', { x: 160, y: 226, class: 'big' }), s('text', { x: 160, y: 254, class: 'cap' }));
   const inWet = text('wet'), inDry = text('dry');
+  /* the mint grows with the protein: one leaf for each third */
+  const leaves = [[184, 48, 0, 'M184 48c10-8 21-9 32-3-9 9-21 10-32 3z'], [190, 34, 1 / 3, 'M190 34c-14-2-22-10-24-22 13 0 22 8 24 22z'], [196, 24, 2 / 3, 'M196 24c2-13 10-21 23-23 0 13-9 22-23 23z']].map(([x, y, from, d]) => [x, y, from, s('path', { d })]);
   const glow = s('ellipse', { cx: 196, cy: 324, rx: 138, ry: 15, fill: `url(#${id}g)` });
   const el = s('svg', { viewBox: '0 0 320 344', class: 'carafe', 'aria-hidden': 'true' },
     s('defs', {},
@@ -54,21 +56,21 @@ function carafe() {
     s('path', { d: 'M134 52c-2 14-2 26 0 38', class: 'shine' }),
     s('path', { d: 'M122 40c-7-5-12-12-13-20 16 5 86 5 102 0-1 8-6 15-13 20', class: 'glassline lip' }),
     s('ellipse', { cx: 160, cy: 20, rx: 51, ry: 6, class: 'glassline rim' }),
-    s('g', { class: 'sprig' }, s('path', { d: 'M176 66C182 46 190 30 204 10', class: 'stem' }),
-      s('path', { d: 'M190 34c-14-2-22-10-24-22 13 0 22 8 24 22z' }), s('path', { d: 'M196 24c2-13 10-21 23-23 0 13-9 22-23 23z' }), s('path', { d: 'M184 48c10-8 21-9 32-3-9 9-21 10-32 3z' })));
+    s('g', { class: 'sprig' }, s('path', { d: 'M176 66C182 46 190 30 204 10', class: 'stem' }), leaves.map(l => l[3])));
   let now = null, raf = 0;
-  const put = (f, n) => {
-    const y = levelY(f); now = [f, n];
+  const put = (f, n, m) => {
+    const y = levelY(f); now = [f, n, m];
+    leaves.forEach(([x, z, from, leaf]) => { const k = 0.3 + 0.75 * Math.max(0, Math.min(1, (m - from) * 3)); leaf.setAttribute('transform', `translate(${x} ${z}) scale(${k.toFixed(3)}) translate(${-x} ${-z})`); });
     liquid.setAttribute('y', y); surface.setAttribute('cy', y); surface.setAttribute('rx', f > 0 ? half(Math.min(y, 311)) - 3 : 0);
     wetR.setAttribute('y', y); dryR.setAttribute('height', Math.max(0, y + 10)); glow.setAttribute('opacity', (0.15 + 0.85 * Math.max(0, Math.min(1, f))).toFixed(3));
     for (const g of [inWet, inDry]) g.firstChild.textContent = root.Core.fmt(Math.abs(n));
   };
-  const set = (f, n, cap, quiet) => {
+  const set = (f, n, cap, quiet, m = 1) => {
     for (const g of [inWet, inDry]) g.lastChild.textContent = cap;
     cancelAnimationFrame(raf);
-    if (!now || quiet || matchMedia('(prefers-reduced-motion: reduce)').matches) return put(f, n);
-    const [f0, n0] = now, t0 = performance.now();
-    const step = t => { const p = Math.min(1, (t - t0) / 1100), e = 1 - Math.pow(1 - p, 3); put(f0 + (f - f0) * e, Math.round(n0 + (n - n0) * e)); if (p < 1) raf = requestAnimationFrame(step); };
+    if (!now || quiet || matchMedia('(prefers-reduced-motion: reduce)').matches) return put(f, n, m);
+    const [f0, n0, m0] = now, t0 = performance.now();
+    const step = t => { const p = Math.min(1, (t - t0) / 1100), e = 1 - Math.pow(1 - p, 3); put(f0 + (f - f0) * e, Math.round(n0 + (n - n0) * e), m0 + (m - m0) * e); if (p < 1) raf = requestAnimationFrame(step); };
     raf = requestAnimationFrame(step);
   };
   return { el, set };
@@ -86,7 +88,30 @@ function glass(used, share, opt) {
     s('path', { d: shape + 'Z', class: 'glassfill' }),
     f > 0 && s('g', { 'clip-path': `url(#${id})`, class: 'juice' }, s('rect', { x: 0, y, width: 80, height: 100, fill: `url(#${id}l)` }), s('ellipse', { cx: 40, cy: y, rx: w(y), ry: 2.6, class: 'surface' })),
     share > 0 && !opt.nomark && s('path', { d: `M${40 - w(ym)} ${ym}h9M${40 + w(ym)} ${ym}h-9`, class: 'mark' }),
-    s('path', { d: shape, class: 'glassline' }), s('ellipse', { cx: 40, cy: 8, rx: 29.5, ry: 3, class: 'glassline' }), s('path', { d: 'M20 22l3.6 46', class: 'shine' }));
+    s('path', { d: shape, class: 'glassline' }), s('ellipse', { cx: 40, cy: 8, rx: 29.5, ry: 3, class: 'glassline' }), s('path', { d: 'M20 22l3.6 46', class: 'shine' }),
+    opt.leaf && s('g', { class: 'mint' }, s('path', { d: 'M58 12C60 6 63 2 67-1', class: 'stem' }), s('path', { d: 'M61 5c-8 0-13-4-15-10 8-1 13 3 15 10z' }), s('path', { d: 'M64 2c3-7 8-10 15-9-2 7-8 10-15 9z' })));
+}
+
+/* ---------- a tall glass in layers: where the protein comes from ---------- */
+const LAYER = ['#2F8F6B', '#8CC26A', '#F3B13C', '#E58A5B', '#CFE3D2'];
+function layers(shares) { // shares: numbers that add up to 1, the biggest at the bottom
+  const id = uid('y'), y0 = 226, H = 176, w = y => 34 + (y0 - y) / H * 12, all = [], at = []; let y = y0 + 4;
+  shares.forEach((q, i) => { const b = y; y = i === shares.length - 1 ? y0 - H : Math.max(y0 - H, y - q * H); at.push((b + y) / 2); all.push(s('path', { d: `M0 ${y}q30 ${i % 2 ? 6 : -6} 60 0t60 0V${b + 8}H0Z`, fill: LAYER[i] })); });
+  const shape = 'M12 14L24 226Q25 234 33 234H87Q95 234 96 226L108 14';
+  const el = s('svg', { viewBox: '0 0 120 246', class: 'layers', 'aria-hidden': 'true' }, s('defs', {}, s('clipPath', { id }, s('path', { d: shape + 'Z' }))),
+    s('ellipse', { cx: 64, cy: 236, rx: 46, ry: 6, class: 'shade' }), s('path', { d: shape + 'Z', class: 'glassfill' }), s('g', { 'clip-path': `url(#${id})` }, ...all.reverse(), s('ellipse', { cx: 60, cy: y0 - H, rx: w(y0 - H), ry: 5, fill: '#FFFFFF', opacity: .5 })),
+    s('path', { d: shape, class: 'glassline' }), s('ellipse', { cx: 60, cy: 14, rx: 48, ry: 5, class: 'glassline' }), s('path', { d: 'M27 34l9 158', class: 'shine' }), s('path', { d: 'M78 52L92 2', stroke: '#F3B13C', 'stroke-width': 6, 'stroke-linecap': 'round' }));
+  return { el, at: at.map(v => v / 246), colors: LAYER };
+}
+
+/* ---------- the back of a packet, with the two lines that count ---------- */
+function label() {
+  const t = (x, y, c, v, end) => { const e = s('text', { x, y, class: c, 'text-anchor': end ? 'end' : 'start' }); e.textContent = v; return e; };
+  const row = (y, n, v, hit) => [hit && s('rect', { x: 14, y: y - 19, width: 272, height: 27, rx: 7, class: 'pen' }), t(24, y, hit ? 'lb hit' : 'lb', n), t(276, y, hit ? 'lb hit' : 'lb', v, true), s('path', { d: `M24 ${y + 10}H276`, class: 'lr' })];
+  const dot = (y, n) => [s('circle', { cx: 300, cy: y - 5, r: 12, class: 'ld' }), Object.assign(s('text', { x: 300, y, class: 'ln', 'text-anchor': 'middle' }), { textContent: n })];
+  return s('svg', { viewBox: '0 0 320 172', class: 'label', role: 'img', 'aria-label': 'The table on the back of a packet. Brennwert, the number before kcal, and Eiweiß, both in the column for 100 grams.' },
+    s('path', { d: 'M8 6H292V160l-8 6-8-6-8 6-8-6-8 6-8-6-8 6-8-6-8 6-8-6-8 6-8-6-8 6-8-6-8 6-8-6-8 6-8-6-8 6-8-6-8 6-8-6-8 6-8-6-8 6-8-6-8 6-8-6-8 6-8-6-8 6-8-6-8 6-8-6-8 6-8-6-4 3Z', class: 'paper' }),
+    t(24, 30, 'lh', 'Nährwerte'), t(276, 30, 'lh', 'je 100 g', true), s('path', { d: 'M24 38H276', class: 'lr thick' }), ...row(61, 'Brennwert', '257 kJ / 61 kcal', true), ...row(89, 'Fett', '0,2 g'), ...row(117, 'Kohlenhydrate', '4,0 g'), ...row(145, 'Eiweiß', '11 g', true), ...dot(61, '1'), ...dot(145, '2'));
 }
 
 /* ---------- plates ---------- */
@@ -165,8 +190,9 @@ function plate(spec, name) {
 }
 const ICON = {
   today: ['M8.5 3.5h7M9.5 3.5v4C9.5 9.5 5.5 11 5.5 15.500a5 5 0 0 0 5 5h3a5 5 0 0 0 5-5C18.500 11 14.500 9.500 14.500 7.500v-4', 'M6 14h12'], recipes: ['M4 12h16a8 8 0 0 1-5 7.400V20.500H9v-1.100A8 8 0 0 1 4 12z', 'M9 8.500c-1.500-1.500 1-2.500 0-4.500M14 8.500c-1.500-1.500 1-2.500 0-4.500'], weeks: ['M5 20V11M9.700 20V7M14.300 20v-6M19 20V4'],
+  heart: ['M12 20C5 15.500 3.500 12 3.500 9.200A4.300 4.300 0 0 1 12 7.800a4.300 4.300 0 0 1 8.500 1.400C20.500 12 19 15.500 12 20z'], swap: ['M5 9.500h12.500M14.500 6l3.500 3.500-3.500 3.500', 'M19 15H6.500M9.500 11.800L6 15l3.500 3.500'], hide: ['M12 19.500a7.500 7.500 0 1 0 0-15 7.500 7.500 0 0 0 0 15z', 'M6.800 6.800l10.400 10.400'], list: ['M9.500 6.500H20M9.500 12H20M9.500 17.500H20M5 6.500h.1M5 12h.1M5 17.500h.1'],
   back: ['M15 5l-7 7 7 7'], next: ['M9 5l7 7-7 7'], plus: ['M12 5v14M5 12h14'], minus: ['M5 12h14'], camera: ['M4 8.500h3.500L9 6h6l1.500 2.500H20V19H4z', 'M12 16.500a3.300 3.300 0 1 0 0-6.600 3.300 3.300 0 0 0 0 6.600z'], guess: ['M12 19.500a7.500 7.500 0 1 0 0-15 7.500 7.500 0 0 0 0 15z', 'M9.500 10a2.500 2.500 0 1 1 3.600 2.300c-.8.400-1.100.900-1.100 1.700M12 16.300v.1'], bowl: ['M4 12h16a8 8 0 0 1-16 0z', 'M12 8.500V4M8.500 8.500L7 5.500M15.500 8.500L17 5.500'], close: ['M6 6l12 12M18 6L6 18'], leaf: ['M5 19C5 9 11 5 20 4.500 20 14 15 19 5 19z', 'M5 19L14 10.500'], share: ['M12 15V4M8 7.500L12 3.500l4 4', 'M6 11.500v8.500h12v-8.500'], check: ['M5 12.500l4.500 4.500L19 7.500'], mic: ['M12 14.500a3 3 0 0 0 3-3V6.500a3 3 0 0 0-6 0v5a3 3 0 0 0 3 3z', 'M6 11.500a6 6 0 0 0 12 0M12 17.500V20.500'], packet: ['M6 4h12v16H6z', 'M9 8.500v7M11.500 8.500v7M15 8.500v7'], sliders: ['M4 8h9M17 8h3M4 16h3M11 16h9', 'M15 10a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM9 18a2 2 0 1 0 0-4 2 2 0 0 0 0 4z'], box: ['M4 8l8-4 8 4v8l-8 4-8-4z', 'M4 8l8 4 8-4M12 12v8'], in: ['M12 3.500V14M8 10.500l4 4 4-4', 'M5 13.500v6.500h14v-6.500'], info: ['M12 20a8 8 0 1 0 0-16 8 8 0 0 0 0 16z', 'M12 11v5M12 8v.1'],
 };
 const icon = n => s('svg', { viewBox: '0 0 24 24', class: 'i', 'aria-hidden': 'true' }, ICON[n].map(d => s('path', { d })));
-root.Art = { s, carafe, glass, plate, icon };
+root.Art = { s, carafe, glass, layers, label, plate, icon };
 })(globalThis);
