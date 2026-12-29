@@ -43,11 +43,11 @@ Ketchup ;  ; f74401010 ; tablespoon=17
 Mustard ; senf ; f75506010 ; teaspoon=5
 Pesto ; green pesto, pesto genovese ; f81302070 ; tablespoon=16
 @ Milk, cheese and eggs
-Boiled egg ; egg, eggs, hard boiled egg, soft boiled egg, poached egg, ei ; f31103010 ; egg=50
+Boiled egg ; egg, eggs, hard boiled egg, soft boiled egg, poached egg, ei, eier, gekochtes ei ; f31103010 ; egg=50
 Fried egg ; fried eggs, spiegelei, sunny side up ; f31105005 ; egg=47
 Scrambled eggs ; scrambled egg, rührei, omelet, omelette, frittata ; f32130020 ; two eggs=110, one egg=55, three eggs=165
 Cheese omelet ; omelet with cheese, cheese omelette, eggs with cheese ; f32130120 ; two eggs=130, three eggs=195
-Milk ; whole milk, vollmilch ; f11111000 ; glass=240, cup=240, splash=30
+Milk ; whole milk, vollmilch, milch ; f11111000 ; glass=240, cup=240, splash=30
 Low-fat milk ; low fat milk, light milk, fettarme milch, semi skimmed milk ; bM113200 ; glass=240, cup=240, splash=30
 Skim milk ; skimmed milk, fat free milk ; f11113000 ; glass=240, splash=30
 Oat milk ; oat drink, hafermilch, haferdrink ; f11360200 ; glass=240, splash=30
@@ -101,7 +101,7 @@ Currywurst ;  ; bY943032 ; portion=200
 Meatball ; meatballs, frikadelle, bulette, chiftele, köttbullar, albondigas ; bY036122 ; meatball=30, large meatball=90
 Mici ; mititei, cevapcici, grilled minced meat rolls ; bU013172 ; piece=50
 Ground beef ; minced beef, hackfleisch, mince, ground meat, carne picada ; f21500100 ; small portion=100, portion=130
-Steak ; beef steak, rump steak, beef, ribeye ; f21102150 ; steak=180, small steak=120
+Steak ; beef steak, rump steak, beef, ribeye, rindfleisch, rindersteak ; f21102150 ; steak=180, small steak=120
 Beef stew ; goulash, gulasch, stewed beef, tocanita, tocăniță ; bY1A1000 ; plate=300, small plate=200
 Pork chop ; pork steak, grilled pork, schweinesteak, pork neck, cotlet ; f22101010 ; piece=140
 Pulled pork ; roast pork, schweinebraten, carnitas ; f22400100 ; portion=130
@@ -122,7 +122,7 @@ Kidney beans ; red beans, kidneybohnen ; f41106080 ; half cup=90, cup=180
 Edamame ;  ; f41420020 ; half cup=80, bowl=150
 Falafel ;  ; bY9A1050 ; piece=17, four pieces=68
 @ Rice, pasta, potatoes
-Rice ; white rice, cooked rice, reis, basmati, jasmine rice, arroz, orez ; bC352032 ; small bowl=150, large bowl=250, tablespoon=20
+Rice ; white rice, cooked rice, reis, basmati, basmati rice, basmati reis, jasmine rice, arroz, orez ; bC352032 ; small bowl=150, large bowl=250, tablespoon=20
 Brown rice ; whole grain rice, naturreis ; f56205018 ; small bowl=150, tablespoon=20
 Pasta ; spaghetti, noodles, penne, nudeln, plain pasta, paste, macaroni ; bE401032 ; plate=200, small plate=130, large plate=280
 Whole-grain pasta ; whole wheat pasta, vollkornnudeln ; f56132990 ; plate=200, small plate=130
@@ -131,7 +131,8 @@ Mashed potatoes ; mashed potato, kartoffelpüree, piure, puree ; bX634012 ; scoo
 Fried potatoes ; roast potatoes, bratkartoffeln, home fries, potato wedges ; bX651012 ; portion=200, small portion=120
 French fries ; fries, chips fries, pommes, cartofi prajiti ; f71400990 ; small portion=80, portion=120, large portion=170
 Potato salad ; kartoffelsalat ; bX1A2020 ; scoop=100, plate=200
-Potato dumplings ; knödel, klöße, gnocchi, dumpling ; bX980112 ; dumpling=80, plate=200
+Potato dumplings ; knödel, klöße, dumpling ; bX980112 ; dumpling=80, plate=200
+Gnocchi ; potato gnocchi, gnocci, niocchi ; bX980112 ; plate=200, small plate=130, large plate=280
 Polenta ; mamaliga, mămăligă, cornmeal ; bC526000 ; scoop=150, plate=250
 Couscous ;  ; f56207160 ; small bowl=130, tablespoon=15
 Quinoa ;  ; f56204005 ; small bowl=130, tablespoon=15
@@ -203,7 +204,7 @@ Broccoli ; brokkoli, steamed broccoli ; bG312132 ; portion=150, half cup=80
 Cauliflower ; blumenkohl, conopida ; bG311132 ; portion=150
 Zucchini ; courgette, zucchini slices, dovlecel ; bG582100 ; zucchini=200, half zucchini=100
 Eggplant ; aubergine, vinete ; bG510100 ; half eggplant=150
-Mushrooms ; champignons, ciuperci, mushroom ; bK701100 ; handful=70, portion=150
+Mushrooms ; champignons, ciuperci, mushroom, pilze ; bK701100 ; handful=70, portion=150
 Onion ; onions, zwiebel, ceapa, ceapă ; bG480100 ; onion=90, half onion=45
 Corn ; sweetcorn, mais, corn on the cob, porumb ; bG570902 ; tablespoon=20, half cup=80, cob=120
 Peas ; erbsen, green peas, mazare, mazăre ; bG760132 ; half cup=80, tablespoon=20
@@ -256,7 +257,7 @@ Milk chocolate ; chocolate, schokolade, ciocolata, ciocolată, milka ; bS530000 
 Chocolate bar ; snickers, mars, twix, candy bar, bounty, kitkat ; bS581500 ; bar=50, small bar=20
 Praline ; pralines, bonbon, ferrero rocher, lindt ball ; bS610000 ; piece=12
 Gummy bears ; haribo, gummies, candy, sweets, gummibärchen ; bS361000 ; handful=30
-Cookie ; cookies, keks, biscuit, biscuits, biscuiti ; f53206000 ; cookie=12, large cookie=40
+Cookie ; cookies, keks, kekse, biscuit, biscuits, biscuiti ; f53206000 ; cookie=12, large cookie=40
 Christmas cookies ; plätzchen, platzchen, butter cookies, vanillekipferl, shortbread ; bD734600 ; cookie=10, three cookies=30
 Lebkuchen ; gingerbread ; bD650500 ; piece=30
 Stollen ; christmas stollen ; bD463100 ; slice=60
@@ -274,7 +275,7 @@ Ice cream ; eis, inghetata, înghețată, gelato ; f13110000 ; scoop=60, two sco
 Ice cream bar ; magnum ; f13120140 ; bar=80
 Popsicle ; sorbet, ice lolly, wassereis ; f63430150 ; piece=60, scoop=60
 @ Drinks
-Black coffee ; coffee, espresso, americano, kaffee, filter coffee, cafea, tea, green tea, herbal tea, black tea ; f92101000 ; cup=200, espresso=40
+Black coffee ; coffee, espresso, americano, kaffee, filter coffee, cafea, tea, green tea, herbal tea, black tea, tee, grüner tee ; f92101000 ; cup=200, espresso=40
 Coffee with milk ; white coffee, tea with milk, milchkaffee klein, coffee and milk ; mix:Black coffee*200+Low-fat milk*40 ; cup=240, large cup=350
 Cappuccino with Oatly ; cappuccino, oatly cappuccino, oat cappuccino, oat milk cappuccino, cappuccino with oat milk, cappuccino with oatly barista, cappuccino with barista oat milk, cappuccino with 100 ml oatly ; mix:Oatly Barista*100+Black coffee*40 ; cup=140, large cup=210
 Cappuccino with milk ; milk cappuccino, cappuccino with cow milk, cappuccino with whole milk, cappuccino with low-fat milk ; f92161000 ; cup=180, large cup=300

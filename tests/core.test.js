@@ -1,5 +1,6 @@
 const test = require('node:test'), assert = require('node:assert/strict'), path = require('path'), fs = require('fs');
-const C = require('../core.js'), F = require('../foods.json'), M = require('../more.json'), R = require('../recipes.json');
+const C = require('../core.js'), F = require('../foods.json'), M = require('../more.json'), R = require('../recipes.json'), X = require('../shop.json');
+let shop = null; const store = mem => { const b = book(mem); b.shop = shop = shop || C.makeShop(X); return b; };
 const book = mem => { const b = C.makeBook(F, mem || {}); C.addMore(b, M); return b; };
 const said = (t, mem) => C.read(book(mem), t).map(x => x.food ? [x.food.n, Math.round(x.g * x.c)] : ['?', x.phrase]);
 const at = (h, d = 28) => new Date(2026, 11, d, h, 15).getTime();
@@ -28,6 +29,44 @@ test('a cappuccino is the one with 100 ml of Oatly Barista, unless milk is named
   assert.deepEqual(c('100 ml oatly').map(x => [x[0], x[2]]), [['Oatly Barista', 61]]);
   assert.deepEqual(c('two eggs and a cappuccino').map(x => x[0]), ['Boiled egg', 'Cappuccino with Oatly']);
 });
+test('a product from the store is found by its brand, in English or German', () => {
+  const b = store(), c = t => C.read(b, t).map(x => x.food ? x.food.n : '?' + x.phrase), one = (t, re, g) => { const x = C.read(b, t); assert.equal(x.length, 1, t + ' ' + c(t)); assert.match(x[0].food.n, re, t); if (g) assert.equal(Math.round(x[0].g * x[0].c), g, t); assert.equal(x[0].lost, undefined, t); };
+  for (const t of ['ja skyr', 'skyr ja', 'skyr from ja', 'Ja! Skyr']) one(t, /^ja! Skyr Natur$/); one('ja skyr 200 g', /^ja! Skyr/, 200); one('200g skyr from ja', /^ja! Skyr/, 200);
+  one('barilla spaghetti', /^Barilla Spaghetti/); one('rewe bio milk', /^REWE Bio .*Vollmilch/); one('ja butter', /^ja! Butter$/); one('2 slices harry vollkornbrot', /^Harry .*brot/i); one('ja cottage cheese', /Körniger Frischkäse/); one('toffifee', /^Toffifee/);
+  assert.deepEqual(c('two eggs, ja skyr with a banana'), ['Boiled egg', 'ja! Skyr Natur', 'Banana']);
+  assert.doesNotMatch(c('rügenwalder schinken')[0], /vegan/i);
+  one('ja eier', /Eier/, 50); one('ja feta', /Hirtenkäse/, 30); one('ja reis', /Reis, dry$/); one('ja thunfisch', /^ja! Thunfisch/); one('a plate of barilla penne', /^Barilla .*Penne.*, dry$/); assert.doesNotMatch(c('ja eier')[0], /Spätzle/); // the food itself, not a dish with its name in it; a pack is not a portion
+  assert.deepEqual(c('milram kräuterquark'), ['Herb quark']); assert.equal(C.read(b, 'milram kräuterquark')[0].lost, 'milram'); assert.equal(c('ja rote linsen').length, 1); assert.deepEqual(c('ja skyr banana'), ['ja! Skyr Natur', 'Banana']); // never counted twice
+});
+test('one ordinary word never becomes a product, only a word that is the product', () => {
+  const b = store(), n = t => C.read(b, t).map(x => x.food ? x.food.n : '?' + x.phrase); C.addMore(b, require('../more.json'));
+  for (const t of ['two eggs my mama made', 'an egg with love', 'two beers with the team', 'pasta at home with friends', 'eggs for me and mark']) assert.ok(!C.read(b, t).some(x => x.food && C.far(x.food)), t + ': ' + n(t));
+  for (const [t, re] of [['two eggs and toffifee', /^Toffifee/], ['coffee and knoppers', /^Knoppers/], ['mama noodles', /^Mama /], ['kinder', /^Kinder/]]) assert.match(n(t).pop(), re, t);
+});
+test('the portion of a product is one a person would eat or drink', () => {
+  const b = store(), x = C.read(b, 'ja kakao')[0]; if (x.food && /kakao/i.test(x.food.n)) assert.ok(C.kcalOf(x.food, x.g, x.c) > 100, x.food.n + ' ' + C.kcalOf(x.food, x.g, x.c));
+  assert.equal(C.describe({ u: 'plate, cooked', c: 2 }), '2 plates, cooked');
+});
+test('pasta and rice from a pack: its numbers are for the dry food, a plate is cooked', () => {
+  const b = store(), k = t => { const x = C.read(b, t)[0]; return C.kcalOf(x.food, x.g, x.c); }; const plain = k('pasta');
+  for (const t of ['barilla spaghetti', 'ja spaghetti', 'rewe spaghetti', 'barilla penne']) { const x = C.read(b, t)[0]; assert.match(x.food.n, /, dry$/, t); assert.match(x.u, /cooked/, t); assert.ok(Math.abs(k(t) - plain) < 15, t + ' ' + k(t)); }
+  assert.ok(Math.abs(k('ja reis') - k('rice')) < 15); for (const t of ['rewe reiswaffeln', 'ja mehl', 'ja chips']) assert.doesNotMatch(C.read(b, t)[0].food.n, /, dry$/, t);
+});
+test('a word that only looks like more than one is one; German words for everyday food are known', () => {
+  const b = book(), x = t => C.read(b, t); for (const t of ['snickers', 'mars', 'keks', 'gyros', 'pils', 'schnapps']) { assert.equal(x(t).length, 1, t); assert.equal(x(t)[0].c, 1, t); }
+  assert.equal(x('mars')[0].food.n, 'Chocolate bar'); assert.equal(x('2 snickers')[0].c, 2); assert.equal(x('eggs')[0].c, 2);
+  for (const [t, n] of [['eier', 'Boiled egg'], ['milch', 'Milk'], ['kekse', 'Cookie'], ['pilze', 'Mushrooms'], ['tee', 'Black coffee'], ['gnocchi', 'Gnocchi'], ['rote linsen', 'Lentils'], ['basmati reis', 'Rice']]) assert.equal(x(t)[0].food.n, n, t);
+});
+test('the store never pushes a plain word aside', () => {
+  const a = book(), b = store(), c = (k, t) => C.read(k, t).map(x => [x.food ? x.food.n : '?', x.food && Math.round(x.g * x.c), x.lost]);
+  for (const f of F) for (const t of [f.n, 'a ' + f.n, '200 g ' + f.n, ...f.a]) assert.deepEqual(c(b, t), c(a, t), t);
+  for (const t of ['two eggs, a slice of bread with butter and a coffee with milk', 'pasta 200g with tomato sauce', 'half an avocado', 'cappuccino without sugar', 'light yogurt', 'a big salad with feta', 'milka', 'nutella', 'rewe', 'the best pasta', 'chiken breast with brocoli', 'flurbl with rice', '3 scrambled eggs']) assert.deepEqual(c(b, t), c(a, t), t);
+  for (const t of ['', ',,,', 'ja', 'ja ja ja', 'ja 200 g', 'rewe rewe', '__proto__', 'constructor ja', '🍕 ja', 'ja '.repeat(150), '1/0 ja skyr']) for (const x of C.read(b, t)) if (x.food) assert.ok(isFinite(x.g * x.c) && x.g * x.c >= 0, t);
+});
+test('the choices from the store: its own brands first, nothing of another kind, portions that make sense', () => {
+  const b = store(); for (const t of ['skyr', 'milk', 'bread', 'butter', 'cottage cheese', 'yogurt']) { const l = C.shopSearch(b, t, 4); assert.equal(l.length, 4, t); assert.match(l[0].n, /^(ja!|REWE)/, t + ': ' + l.map(x => x.n)); const f = b.byId.get(b.phrase.get(C.keyOf(t))); for (const x of l) assert.ok(Math.abs(x.k - f.k) < 15 || (x.k > f.k * 0.5 && x.k < f.k * 2), t + ' ' + x.n); }
+  for (const x of b.shop.items.filter((x, i) => i % 40 === 0)) { const f = C.food(b, x.id); assert.ok(f.u.length >= 1 && f.u.every(u => u[0] && u[1] > 0 && u[1] <= 1500), x.n); assert.ok(C.cleanMem({ seen: { [f.id]: f } }).seen[f.id], x.n); }
+});
 test('slips of the finger still find the food', () => {
   assert.deepEqual(said('bananna'), [['Banana', 120]]);
   assert.deepEqual(said('chiken breast with brocoli').map(x => x[0]), ['Chicken breast', 'Broccoli']);
@@ -37,7 +76,7 @@ test('a word the list does not know is shown, never dropped', () => {
   assert.equal(C.read(book(), 'mango lassi')[0].lost, 'lassi');
 });
 test('the reader survives anything', () => {
-  for (const t of ['', '   ', ',,,', '1', 'half', 'no', 'and and and', '9'.repeat(400), '<img src=x onerror=alert(1)>', '__proto__', 'constructor with toString', '½', 'g g g 5 kg', '🍕🍕', 'a'.repeat(5000), '((((', '1/0 egg'])
+  for (const t of ['', '   ', ',,,', '1', 'half', 'no', 'and and and', '9'.repeat(400), '<img src=x onerror=alert(1)>', '__proto__', 'constructor with toString', 'constructor egg', 'valueOf toString banana', '½', 'g g g 5 kg', '🍕🍕', 'a'.repeat(5000), '((((', '1/0 egg'])
     for (const x of C.read(book(), t)) if (x.food) assert.ok(isFinite(x.g * x.c) && x.g * x.c >= 0, t);
 });
 test('every food name finds its own food', () => {
@@ -117,7 +156,7 @@ test('the app has no way to send anything, and never builds a page from text', (
   assert.match(csp, /default-src 'none'/); assert.match(csp, /connect-src 'self'(;|$)/); assert.match(csp, /script-src 'self'(;|$)/); assert.match(csp, /form-action 'none'/); assert.doesNotMatch(csp, /unsafe|https?:|\*/);
   assert.doesNotMatch(app, /innerHTML|outerHTML|insertAdjacentHTML|document\.write|\beval\(|new Function|XMLHttpRequest|WebSocket|sendBeacon/);
   const out = [...new Set(app.match(/https?:\/\/[^'"`\s]+/g))].sort(); // the drawing namespace, and the license the food data asks to name
-  assert.deepEqual(out, ['http://www.w3.org/2000/svg', 'https://creativecommons.org/licenses/by/4.0/']);
+  assert.deepEqual(out, ['http://www.w3.org/2000/svg', 'https://creativecommons.org/licenses/by/4.0/', 'https://opendatacommons.org/licenses/odbl/1-0/', 'https://world.openfoodfacts.org']);
   assert.equal(app.match(/\bfetch\(/g).length, 1); assert.match(app, /window\.top !== window\.self/);
 });
 

@@ -80,6 +80,15 @@ with sync_playwright() as pw:
         p.goto(U + '#/'); p.click('.pour >> nth=2'); p.click('text=Ate out? Guess'); p.dblclick('text=Big >> nth=0'); p.wait_for_selector('.today'); ok('one tap on a size is enough', used(p, 2) == 850)
         p.click('.pour >> nth=2'); p.click('.have .line'); p.wait_for_selector('.entry'); ok('a guess says it is a guess', 'guess' in p.inner_text('.head').lower(), p.inner_text('.head'))
 
+        print('From the store')
+        p.goto(U + '#/'); p.click('.pour >> nth=3'); p.fill('#what', 'ja skyr'); p.wait_for_function("document.querySelector('.results .line b') && document.querySelector('.results .line b').textContent === 'ja! Skyr Natur'"); ok('the brand finds the product', True)
+        p.fill('#what', 'skyr'); ok('a plain word stays the plain food', p.inner_text('.results .line b') == 'Skyr'); ok('and the store is offered below it', p.locator('.results .more >> text=From the store').count() == 1); names = p.locator('.results .chips').last.locator('.chip').all_inner_texts(); ok('no choice twice, each with its calories', len(set(names)) == len(names) >= 3 and all(n.replace('\n', ' ').split()[-1].isdigit() for n in names), names)
+        p.click('.results .chip:has-text("REWE Bio")'); chosen = p.inner_text('.results .line b'); ok('one tap takes the product', chosen.startswith('REWE Bio'), chosen);
+        p.click('.results .main'); p.wait_for_selector('.today'); mem = p.evaluate("JSON.parse(localStorage['carafe.v1'])"); e = mem['days']['2026-03-10']['s'][-1]; ok('it is written down with its own numbers, and they stay on the phone', e['n'] == chosen and e['f'] in mem['mem']['seen'], e)
+        p.click('.pour >> nth=3'); p.click('.list a:has-text("REWE Bio"), .entries a:has-text("REWE Bio"), a:has-text("REWE Bio") >> nth=0'); p.click('.chip:has-text("2") >> nth=0'); ok('its amount can be changed later', True); p.goto(U + '#/about'); ok('the source and its license are named', 'shop.json' in p.inner_text('.about') and 'Open Food Facts' in p.inner_text('.about') and 'Open Database License' in p.inner_text('.about'))
+        p.goto(U + '#/'); p.click('.pour >> nth=3'); p.fill('#what', 'pasta'); p.wait_for_timeout(150); box = p.locator('.results .main').bounding_box(); ok('the button to add stays in sight under all the choices', box['y'] + box['height'] <= p.locator('nav').bounding_box()['y'], box); p.fill('#what', '')
+        p.goto(U + '#/')
+
         print('A word it does not know')
         p.goto(U + '#/'); p.click('.pour >> nth=3'); p.fill('#what', 'a banana, some flurbish'); ok('it says so', 'flurbish' in p.inner_text('.row.lost')); p.click('.results .main'); p.wait_for_timeout(150)
         ok('the known food is added and the unknown one stays', p.input_value('#what') == 'flurbish' or 'flurbish' in p.input_value('#what'), p.input_value('#what'))
@@ -157,7 +166,7 @@ with sync_playwright() as pw:
     if PART in ('narrow', 'wide'):
         print('Every screen at every width')
         c, p = fresh(b, '2026-03-11T08:00:00')
-        for d, m, x in (('2026-03-10', 'b', 'porridge and a banana'), ('2026-03-10', 'd', 'salmon with potatoes and broccoli'), ('2026-03-11', 'b', 'two eggs, toast with butter')): p.goto(U + f'#/meal/{d}/{m}'); put(p, x)
+        for d, m, x in (('2026-03-10', 'b', 'porridge and a banana'), ('2026-03-10', 'd', 'salmon with potatoes and broccoli'), ('2026-03-11', 'b', 'two eggs, toast with butter, rewe beste wahl halbgetrocknete tomaten')): p.goto(U + f'#/meal/{d}/{m}'); put(p, x)
         day = '2026-03-11'; paths = ['', f'day/2026-03-10', f'meal/{day}/b', f'meal/{day}/d', f'guess/{day}/d', f'guess/{day}/s', f'packet/{day}/s', 'recipes/b', 'recipes/s', 'weeks', 'weeks/send', 'plan', 'tastes', 'numbers', 'about', 'nonsense/x/y', 'meal/2099-01-01/q', 'recipe/none'] + ['recipe/' + r for r in p.evaluate("fetch('recipes.json').then(r => r.json()).then(r => r.map(x => x.id))")]
         look = '''() => { const o = []; if (document.documentElement.scrollWidth > innerWidth) o.push('sideways ' + document.documentElement.scrollWidth);
           for (const e of document.querySelectorAll('#view *, #tabs *')) { if (e.closest('svg') || e.closest('.vh')) continue; const r = e.getBoundingClientRect(); if (!r.width) continue; if (r.right > innerWidth + 1 || r.left < -1) o.push('outside ' + e.className + ' ' + e.textContent.slice(0, 30));

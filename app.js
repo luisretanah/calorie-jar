@@ -2,7 +2,7 @@
    Text is only ever placed as text (textContent), never as markup. */
 (function () {
 'use strict';
-const C = Core, A = Art, VERSION = '1.1', KEY = 'carafe.v1';
+const C = Core, A = Art, VERSION = '1.2', KEY = 'carafe.v1';
 const $ = s => document.querySelector(s), view = $('#view'), tabs = $('#tabs');
 function h(tag, at, ...kids) {
   const el = document.createElement(tag);
@@ -54,8 +54,8 @@ const photos = { // small pictures, waiting to be written down
     try { const keys = await this.run('readonly', s => s.getAllKeys()), have = new Set(); for (const v of Object.values(state.days)) for (const s of C.SLOTS) for (const e of v[s] || []) if (e.ph) have.add(e.i); for (const k of keys) if (!have.has(k)) await this.run('readwrite', s => s.delete(k)); } catch (e) { /* no pictures, nothing to tidy */ }
   },
 };
-let FOODS = [], RECIPES = [], MORE = null, book = null;
-function rebook() { book = C.makeBook(FOODS, state.mem); if (MORE) C.addMore(book, MORE); }
+let FOODS = [], RECIPES = [], MORE = null, SHOP = null, book = null;
+function rebook() { book = C.makeBook(FOODS, state.mem); if (MORE) C.addMore(book, MORE); book.shop = SHOP; }
 const now = () => Date.now(), today = () => C.today(now());
 const dayOf = d => state.days[d] || {}, listOf = (d, s) => dayOf(d)[s] || [];
 function setList(d, s, list) { const v = { ...dayOf(d), [s]: list }; if (!list.length) delete v[s]; state.days = { ...state.days, [d]: v }; if (!Object.keys(v).length) delete state.days[d]; }
@@ -191,23 +191,25 @@ function Meal(d, s) {
   }
   function Row(r, open) {
     if (!r.food) return h('li', { cls: 'row lost' }, h('p', {}, 'Not in the list: ', h('b', {}, r.phrase)), h('div', { cls: 'pair' }, h('a', { cls: 'chip', href: '#/guess/' + d + '/' + s + '/' + encodeURIComponent(r.phrase) }, 'Guess it'), h('a', { cls: 'chip', href: '#/packet/' + d + '/' + s + '/' + encodeURIComponent(r.phrase) }, 'Copy it from the packet')));
-    const f = r.food, others = open ? C.search(book, r.phrase, 7).filter(x => x.id !== f.id).slice(0, 5) : [];
+    const f = r.food, others = open ? C.search(book, r.phrase, 7).filter(x => x.id !== f.id && !x.id.startsWith('off-')).slice(0, 5) : [], shop = open ? C.shopSearch(book, r.phrase, 5).filter(x => x.id !== f.id && !(x.n === f.n && Math.abs(x.k - f.k) < 15)).slice(0, 3) : [];
+    const pick = o => btn('chip', null, () => { openRow = 'none'; const l = C.line(book, o, {}, r.phrase); edits[r.key] = { id: o.id, g: l.g, c: l.c, u: l.u }; draw(); }, o.n, C.far(o) && o.id.startsWith('off-') && h('small', {}, String(o.k)));
     const down = r.c > 1 ? Math.ceil(r.c - 1) : r.c === 1 ? 0.5 : 0.5, up = r.c < 1 ? 1 : r.c + 0.5, free = /^\d/.test(r.u);
     return h('li', { cls: 'row' }, h('div', { cls: 'line' },
       btn('what', f.n + ', change it', () => { openRow = openRow === r.key ? 'none' : r.key; draw(); }, h('b', {}, f.n), h('span', {}, C.describe(r), h('i', {}, 'change'))),
       Stepper(() => edit(r, free ? { g: Math.max(10, r.g - 10), u: Math.max(10, r.g - 10) + r.u.replace(/^[\d,]+/, '') } : { c: down }), () => edit(r, free ? { g: r.g + 10, u: (r.g + 10) + r.u.replace(/^[\d,]+/, '') } : { c: up }), f.n), h('span', { cls: 'k' }, C.fmt(C.kcalOf(f, r.g, r.c)))),
       r.lost && h('p', { cls: 'soft small' }, 'I did not know “' + r.lost + '”, so it is not counted.'),
-      open && h('div', { cls: 'more' }, f.u.length > 1 && h('div', { cls: 'chips' }, f.u.map(u => btn('chip' + (u[0] === r.u ? ' on' : ''), null, () => edit(r, { g: u[1], u: u[0], c: r.u === u[0] ? r.c : 1 }), u[0], h('small', {}, u[1] + ' g')))),
-        others.length > 0 && h('p', { cls: 'soft small' }, 'Or did you mean'), others.length > 0 && h('div', { cls: 'chips' }, others.map(o => btn('chip', null, () => { openRow = 'none'; const l = C.line(book, o, {}, r.phrase); edits[r.key] = { id: o.id, g: l.g, c: l.c, u: l.u }; draw(); }, o.n)))));
+      open && h('div', { cls: 'more' }, f.u.length > 1 && h('div', { cls: 'chips' }, f.u.map(u => btn('chip' + (u[0] === r.u ? ' on' : ''), null, () => edit(r, { g: u[1], u: u[0], c: r.u === u[0] ? r.c : 1 }), u[0], !/^\d/.test(u[0]) && h('small', {}, u[1] + ' g')))),
+        others.length > 0 && h('p', { cls: 'soft small' }, 'Or did you mean'), others.length > 0 && h('div', { cls: 'chips' }, others.slice(0, shop.length ? 2 : 5).map(pick)),
+        shop.length > 0 && h('p', { cls: 'soft small' }, 'From the store, with kcal per 100 g'), shop.length > 0 && h('div', { cls: 'chips' }, shop.map(pick))));
   }
   function addRows(rs) {
     if (rs.some(r => r.food && tooBig(C.entry(r.food, r.g, r.c, r.u, now())))) return;
     const add = [], left = [];
     for (const r of rs) {
-      for (const w of [r.food ? r.lost : r.phrase]) if (w && w.length <= 40 && Object.keys(state.miss).length < 300) state.miss[w] = (state.miss[w] || 0) + 1;
+      for (const w of [r.food ? r.lost : r.phrase]) if (w && w.length <= 40 && Object.keys(state.miss).length < 300) state.miss[w] = (typeof state.miss[w] === 'number' ? state.miss[w] : 0) + 1;
       if (!r.food) { left.push(r.phrase); continue; }
       const e = C.entry(r.food, r.g, r.c, r.u, now()); add.push(e); state.mem = C.learn(state.mem, r.phrase, e, r.fixed);
-      if (r.food.id[0] === 'x') state.mem.seen = { ...state.mem.seen, [r.food.id]: { id: r.food.id, n: r.food.n, k: r.food.k, p: r.food.p, u: r.food.u } };
+      if (C.far(r.food)) state.mem.seen = { ...state.mem.seen, [r.food.id]: { id: r.food.id, n: r.food.n, k: r.food.k, p: r.food.p, u: r.food.u } };
     }
     if (left.length) state.draft[dk] = left.join(', '); else delete state.draft[dk];
     const ph = list.filter(e => e.ph), msg = ph.length && !left.length ? 'Added, and the photo is done: ' + C.fmt(add.reduce((a, e) => a + e.k, 0)) : null;
@@ -285,7 +287,7 @@ function Entry(d, s, id) {
   return h('section', { cls: 'entry' }, head('meal/' + d + '/' + s, C.NAMES[s], e.n, C.describe(e)),
     h('p', { cls: 'huge' }, C.fmt(e.k), h('small', {}, 'calories, ' + e.p + ' g of protein')),
     h('h2', {}, 'How much'), h('div', { cls: 'chips big' }, steps.map(c => btn('chip' + (c === e.c ? ' on' : ''), null, () => put(C.rescale(e, c, book, RECIPES)), C.fmt2(c)))),
-    f && f.u.length > 1 && h('div', { cls: 'chips' }, f.u.map(u => btn('chip' + (u[0] === e.u ? ' on' : ''), null, () => put({ ...C.entry(f, u[1], e.c, u[0], e.t), i: e.i }), u[0], h('small', {}, u[1] + ' g')))),
+    f && f.u.length > 1 && h('div', { cls: 'chips' }, f.u.map(u => btn('chip' + (u[0] === e.u ? ' on' : ''), null, () => put({ ...C.entry(f, u[1], e.c, u[0], e.t), i: e.i }), u[0], !/^\d/.test(u[0]) && h('small', {}, u[1] + ' g')))),
     h('div', { cls: 'pair wide' }, h('a', { cls: 'main', href: '#/meal/' + d + '/' + s }, 'Done'), btn('quiet', null, () => { setList(d, s, listOf(d, s).filter(x => x.i !== id)); save(); toast('Taken out: ' + e.n, () => { setList(d, s, [...listOf(d, s), e]); save(); render(true); }); go('meal/' + d + '/' + s); }, 'Take it out')));
 }
 
@@ -400,7 +402,7 @@ function About() {
   return h('section', { cls: 'about' }, head('weeks', 'Weeks', 'About Carafe'),
     h('p', {}, 'Everything you write stays on this phone. Carafe has no account and no server, and it cannot send anything by itself. If you delete the app, your days go with it, so keep a copy now and then.'),
     h('p', {}, 'Household portions are averages, so the numbers steer you well but are never exact. Carafe does arithmetic. It does not give medical advice.'),
-    h('h2', {}, 'Where the numbers come from'), h('p', {}, 'Max Rubner-Institut (2025): Bundeslebensmittelschlüssel (BLS), Version 4.0, Karlsruhe, DOI 10.25826/Data20251217-134202-0, license ', h('a', { href: 'https://creativecommons.org/licenses/by/4.0/', target: '_blank', rel: 'noopener noreferrer' }, 'CC BY 4.0'), '. Changes: a selection of foods, English names, values rounded, some mixed into dishes.'), h('p', {}, 'U.S. Department of Agriculture, Agricultural Research Service: FoodData Central, FNDDS 2021-2023 and SR Legacy, public domain (CC0). Selected, renamed, and rounded.'), h('p', {}, 'Oatly Barista: the label on the pack, per 100 ml.'),
+    h('h2', {}, 'Where the numbers come from'), h('p', {}, 'Max Rubner-Institut (2025): Bundeslebensmittelschlüssel (BLS), Version 4.0, Karlsruhe, DOI 10.25826/Data20251217-134202-0, license ', h('a', { href: 'https://creativecommons.org/licenses/by/4.0/', target: '_blank', rel: 'noopener noreferrer' }, 'CC BY 4.0'), '. Changes: a selection of foods, English names, values rounded, some mixed into dishes.'), h('p', {}, 'U.S. Department of Agriculture, Agricultural Research Service: FoodData Central, FNDDS 2021-2023 and SR Legacy, public domain (CC0). Selected, renamed, and rounded.'), h('p', {}, 'Oatly Barista: the pack label as the store and Open Food Facts list it, per 100 ml.'), h('p', {}, 'Products from the store: ', h('a', { href: 'https://world.openfoodfacts.org', target: '_blank', rel: 'noopener noreferrer' }, 'Open Food Facts'), ' and its volunteers, ', h('a', { href: 'https://opendatacommons.org/licenses/odbl/1-0/', target: '_blank', rel: 'noopener noreferrer' }, 'Open Database License'), '. A selection, names shortened, values rounded. If the pack says something else, the pack is right. The whole list is the file shop.json at this address, free to use under the same license.'),
     h('p', { cls: 'soft small' }, 'Version ' + VERSION),
     btn('quiet', null, () => { if (!sure) { sure = true; render(true); return; } sure = false; localStorage.removeItem(KEY); localStorage.removeItem(KEY + '.bak'); state = structuredClone(EMPTY); rebook(); photos.tidy(); turn = { day: '', n: 0 }; again = 0; location.hash = '#/'; render(); toast('Everything is erased.'); }, sure ? 'Yes, erase all my days for good' : 'Erase everything on this phone'), sure && btn('quiet', null, () => { sure = false; render(true); }, 'No, keep it'));
 }
@@ -440,7 +442,9 @@ const get = f => fetch(f).then(r => { if (!r.ok) throw new Error(f); return r.js
 view.replaceChildren(h('p', { cls: 'loading' }, 'Filling the carafe'));
 Promise.all([get('foods.json'), get('recipes.json')]).then(([f, r]) => {
   FOODS = f; RECIPES = r; rebook(); render(); photos.tidy();
-  get('more.json').then(m => { MORE = m; C.addMore(book, m); const w = $('#what'); if (w && w.value) w.dispatchEvent(new Event('input')); }).catch(() => {});
+  const again = () => { const w = $('#what'); if (w && w.value) w.dispatchEvent(new Event('input')); }; // what is typed already is read once more
+  get('more.json').then(m => { MORE = m; C.addMore(book, m); again(); }).catch(() => {});
+  get('shop.json').then(x => { SHOP = book.shop = C.makeShop(x); again(); }).catch(() => {});
 }).catch(() => view.replaceChildren(h('section', { cls: 'welcome' }, h('h1', {}, 'The food list did not load'), h('p', {}, 'Your days are safe on this phone. Please check the connection once and try again.'), btn('main', null, () => location.reload(), 'Try again'))));
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === '127.0.0.1')) {
   const had = !!navigator.serviceWorker.controller; navigator.serviceWorker.register('sw.js').catch(() => {});

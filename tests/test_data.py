@@ -2,7 +2,8 @@
 """Every number in the recipes and foods is computed again here, straight from source.json, and compared."""
 import json, os, re, sys, unittest
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path.insert(0, os.path.join(ROOT, 'build'))
-import build
+sys.dont_write_bytecode = True
+import build, shop
 from recipes import R
 J = lambda n: json.load(open(os.path.join(ROOT, n), encoding='utf8'))
 SRC, FOODS, REC, MORE = J('build/source.json'), J('foods.json'), J('recipes.json'), J('more.json')
@@ -38,6 +39,14 @@ class Data(unittest.TestCase):
     def test_long_list(self):
         self.assertGreater(len(MORE), 4000)
         for c, n, k, p, u in MORE: self.assertTrue(n and 0 <= k <= 902 and 0 <= p <= 100 and u and all(g > 0 for _, g in u), n)
+    def test_store_products(self):
+        s = J('shop.json'); it = s['items']; self.assertIn('https://opendatacommons.org/licenses/odbl/1-0/', s['license']); self.assertGreater(len(it), 10000); self.assertLess(os.path.getsize(os.path.join(ROOT, 'shop.json')), 1_500_000)
+        self.assertEqual(len({x[0] for x in it}), len(it)); self.assertEqual({x[2] for x in it}, set(range(len(s['brands']))))
+        for c, n, b, k, p, por, pack in it:
+            self.assertNotRegex(n, shop.JUNK)
+            if k < 5: self.assertRegex(shop.flat(n), shop.NOTHING)  # zero fits zero, so nothing else would notice an empty entry
+            self.assertRegex(c, r'^\d{8,14}$'); self.assertRegex(n, r"^[\w!(][\w\s!&%+'.,/()-]{2,63}$"); self.assertNotRegex(n, r'https?:|www\.|_')
+            self.assertTrue(0 <= k <= 902 and 0 <= p <= 90 and 4 * p <= k * 1.25 + 20, (n, k, p)); self.assertTrue(por == 0 or 5 <= por <= 500, n); self.assertTrue(pack == 0 or 5 <= pack <= 1500, n)
     def test_writing(self):
         text = json.dumps([REC, FOODS], ensure_ascii=False); self.assertNotRegex(text, '[\u2013\u2014]')
 if __name__ == '__main__': unittest.main()
