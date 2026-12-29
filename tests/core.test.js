@@ -277,8 +277,8 @@ test('the week to send holds no clock times, and comes back without doubling', (
   assert.equal(C.merge(empty, C.importText(full)).days['2026-12-27'].d.length, 1); assert.equal(C.importText(full).days['2026-12-27'].d[0].t, T, 'the copy to keep stays whole');
 });
 test('nobody\'s week or copy lies in this folder', () => {
-  const root = path.join(__dirname, '..'), bad = [], look = d => { for (const x of fs.readdirSync(d, { withFileTypes: true })) { if (x.name === '.git' || x.name === 'node_modules') continue; const f = path.join(d, x.name); if (x.isDirectory()) look(f); else if (/^carafe-(week|copy)/.test(x.name) || new RegExp(C.MARK + '\\s*\\{').test(fs.readFileSync(f, 'utf8'))) bad.push(x.name); } }; look(root);
-  assert.deepEqual(bad, []); assert.match(fs.readFileSync(path.join(root, '.gitignore'), 'utf8'), /^carafe-\*\.txt$/m);
+  const root = path.join(__dirname, '..'), bad = [], look = d => { for (const x of fs.readdirSync(d, { withFileTypes: true })) { if (x.name === '.git' || x.name === 'node_modules') continue; const f = path.join(d, x.name); if (x.isDirectory()) look(f); else if (/^calorie-jar-(week|copy)/.test(x.name) || new RegExp(C.MARK + '\\s*\\{').test(fs.readFileSync(f, 'utf8'))) bad.push(x.name); } }; look(root);
+  assert.deepEqual(bad, []); assert.match(fs.readFileSync(path.join(root, '.gitignore'), 'utf8'), /^calorie-jar-\*\.txt$/m);
 });
 test('a recipe is never loved and unwanted at once, and the phone decides', () => {
   const f = m => ({ days: {}, mem: { uses: {}, portion: {}, words: {}, own: {}, seen: {}, love: {}, skip: {}, ...m }, miss: {}, set: null }), go = (phone, file) => { const m = C.merge({ set: mid, days: {}, mem: phone, miss: {} }, f(file)).mem; return [Object.keys(m.love), Object.keys(m.skip)]; };

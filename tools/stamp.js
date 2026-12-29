@@ -4,7 +4,7 @@ const fs = require('fs'), path = require('path'), crypto = require('crypto'), ro
 function version() {
   const files = new Function('return ' + fs.readFileSync(SW, 'utf8').match(/const FILES = (\[[\s\S]*?\]);/)[1])(), sum = crypto.createHash('sha256');
   for (const f of files) if (f !== './') sum.update(fs.readFileSync(path.join(root, f)));
-  return 'carafe-' + sum.digest('hex').slice(0, 10);
+  return 'calorie-jar-' + sum.digest('hex').slice(0, 10);
 }
 module.exports = { version };
 if (require.main === module) { const v = version(); fs.writeFileSync(SW, fs.readFileSync(SW, 'utf8').replace(/VERSION = '[^']*'/, "VERSION = '" + v + "'")); console.log(v); }

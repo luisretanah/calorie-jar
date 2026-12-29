@@ -1,6 +1,6 @@
-# Carafe
+# Calorie Jar
 
-What is left of the day, in one number. A small calorie and protein tracker for the phone: say or type what you ate, and the day pours from a carafe into four glasses.
+What is left of the day, in one number. A small calorie and protein tracker for the phone: say or type what you ate, and the day pours from a jar into four glasses.
 
 - **No server, no account, no tracking.** Everything a person writes stays in the storage of that phone. The page is not allowed to contact any other address (content security policy: `default-src 'none'`, `connect-src 'self'`), and a test holds that rule.
 - **Works offline** once opened, and installs to the home screen.

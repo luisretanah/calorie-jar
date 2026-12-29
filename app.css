@@ -1,4 +1,4 @@
-/* Carafe: a glass of tangerine juice on a blue tablecloth, blueberry ink, a sprig of mint.
+/* Calorie Jar: a glass of tangerine juice on a blue tablecloth, blueberry ink, a sprig of mint.
    One color matters: the drink. Nothing here is ever red. */
 :root {
   --base: #E4F0FA; --sun: #F8FCFF; --shade: #CFE3F4; --card: #FFFFFF; --sunk: #D5E5F4;
@@ -62,10 +62,10 @@ h2 { font-size: 19px; line-height: 1.25; font-weight: 700; margin: 28px 0 10px; 
 .glass .shine { stroke-width: 3; } .glass.lands { position: relative; z-index: 3; transform-origin: 0 0; } .glass { overflow: visible; } .mint path { fill: var(--leaf); } .mint .stem { fill: none; stroke: var(--leaf); stroke-width: 2; stroke-linecap: round; }
 .layers { display: block; overflow: visible; } .label { display: block; width: 100%; margin: 14px 0 4px; overflow: visible; }
 .paper { fill: #FFFFFF; stroke: #C9D8E8; } .lb, .lh { font: 500 14.5px/1 var(--sans); fill: #22385F; } .lh { font-weight: 700; } .hit { font-weight: 700; fill: var(--on-drink); } .lr { stroke: #DFE8F2; fill: none; } .lr.thick { stroke: #22385F; stroke-width: 1.6; } .pen { fill: #FFC79C; } .ld { fill: var(--act); } .ln { font: 700 14px/1 var(--round); fill: var(--on-act); }
-.carafe { display: block; margin: 0 auto; overflow: visible; }
-.carafe .big { font: 700 70px/1 var(--round); letter-spacing: -0.02em; } .carafe .cap { font: 600 17px/1 var(--round); }
-.carafe .dry { fill: var(--ink); } .carafe .wet { fill: var(--on-drink); }
-.carafe .sprig path { fill: var(--leaf); } .carafe .sprig .stem { fill: none; stroke: var(--leaf); stroke-width: 2.6; stroke-linecap: round; }
+.jar { display: block; margin: 0 auto; overflow: visible; }
+.jar .big { font: 700 70px/1 var(--round); letter-spacing: -0.02em; } .jar .cap { font: 600 17px/1 var(--round); }
+.jar .dry { fill: var(--ink); } .jar .wet { fill: var(--on-drink); }
+.jar .sprig path { fill: var(--leaf); } .jar .sprig .stem { fill: none; stroke: var(--leaf); stroke-width: 2.6; stroke-linecap: round; }
 .plate { display: block; overflow: visible; } .plate .ware { fill: var(--ware); } .plate .ware2 { fill: var(--ware2); }
 .plate .sh, .plate .sh * { fill: #2A150A; stroke: none; } .plate .sh { opacity: 0.17; } .plate .sh path[fill="none"] { fill: none; stroke: #2A150A; }
 
@@ -74,7 +74,7 @@ h2 { font-size: 19px; line-height: 1.25; font-weight: 700; margin: 28px 0 10px; 
 .dayhead { display: grid; grid-template-columns: 48px 1fr 48px; align-items: center; text-align: center; }
 .dayhead h1 { font-size: 21px; } .dayhead small { display: block; font: 500 14px/1.3 var(--sans); color: var(--ink-2); letter-spacing: 0; }
 .arrow { width: 48px; height: 48px; display: grid; place-items: center; color: var(--ink-2); }
-.hero .carafe { height: clamp(205px, 40dvh, 360px); width: auto; max-width: 100%; margin-top: 2px; }
+.hero .jar { height: clamp(205px, 40dvh, 360px); width: auto; max-width: 100%; margin-top: 2px; }
 .guide { text-align: center; text-wrap: balance; font-size: 18px; line-height: 1.36; margin: 8px auto 0; max-width: 21em; }
 .waiting { display: flex; gap: 8px; align-items: center; justify-content: center; margin: 10px auto 0; padding: 9px 16px; border-radius: 999px; background: var(--warm-bg); color: var(--warm-ink); font-weight: 600; font-size: 15px; }
 .glasses { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin: auto -6px 0; padding-top: 14px; }
@@ -88,7 +88,7 @@ h2 { font-size: 19px; line-height: 1.25; font-weight: 700; margin: 28px 0 10px; 
 .protein .bar { flex: 1; height: 8px; border-radius: 4px; background: color-mix(in srgb, var(--leaf) 20%, transparent); overflow: hidden; }
 .protein .bar i { display: block; height: 100%; border-radius: 4px; background: var(--leaf); transform-origin: left; }
 .protein .val { color: var(--ink-2); font-weight: 500; } .protein .val b { color: var(--ink); font-size: 17px; }
-.offers .hero .carafe { height: clamp(190px, calc((100dvh - var(--safe-t) - var(--safe-b)) * 0.35), 340px); } .offers .protein { margin-top: 10px; }
+.offers .hero .jar { height: clamp(190px, calc((100dvh - var(--safe-t) - var(--safe-b)) * 0.35), 340px); } .offers .protein { margin-top: 10px; }
 .offer { display: flex; align-items: center; margin-top: 14px; border-radius: 22px; background: var(--card); box-shadow: var(--lift); }
 .offer > :first-child { flex: 1; min-width: 0; display: flex; align-items: center; gap: 13px; min-height: 80px; padding: 8px 6px 8px 10px; } .offer > button:only-child { padding: 12px 14px 12px 18px; }
 .offer .plate { width: 64px; flex: none; } .offer span { min-width: 0; } .offer > :first-child > span:not(.k):not(.plus) { flex: 1; }
@@ -171,7 +171,7 @@ body:has(.results .main) #tabs::before { content: ''; position: absolute; left: 
 .about p { margin-top: 12px; overflow-wrap: anywhere; } .about .quiet { margin-top: 18px; }
 
 /* ---------- first time ---------- */
-.welcome { text-align: center; padding-top: 14px; } .welcome .carafe { height: clamp(170px, 30dvh, 250px); width: auto; margin-bottom: 12px; } .mute text { display: none; }
+.welcome { text-align: center; padding-top: 14px; } .welcome .jar { height: clamp(170px, 30dvh, 250px); width: auto; margin-bottom: 12px; } .mute text { display: none; }
 .welcome > p { margin: 10px auto 0; max-width: 23em; color: var(--ink-2); text-wrap: pretty; } .welcome form { margin-top: 20px; } .welcome label { display: grid; grid-template-columns: 1fr 118px; align-items: center; gap: 12px; text-align: left; font-weight: 600; margin-bottom: 10px; } .welcome input[type=text] { text-align: center; font: 700 24px/1.1 var(--round); padding: 11px 6px; } .note { min-height: 1.4em; font-size: 15px; font-weight: 600; margin-bottom: 8px; color: var(--warm-ink); }
 .steps { counter-reset: s; text-align: left; margin: 20px 0; } .steps li { counter-increment: s; position: relative; padding: 12px 0 12px 46px; border-bottom: 1px solid var(--rule); font-weight: 600; } .steps li::before { content: counter(s); position: absolute; left: 0; top: 9px; width: 31px; height: 31px; border-radius: 50%; background: var(--q1); color: var(--on-drink); display: grid; place-items: center; font: 700 16px/1 var(--round); } .steps .i { vertical-align: -5px; } .steps .soft { font-weight: 400; font-size: 15px; }
 @media (max-width: 350px) { .q { gap: 2px; padding: 10px 6px 10px 11px; } .q b { font-size: 15px; } .pour .gl { width: 56px; } .pour .nm { font-size: 12px; letter-spacing: -0.01em; } .ate { grid-template-columns: auto 1fr; } .ate .main { grid-column: 1 / -1; } .old li { grid-template-columns: 92px 1fr 74px; gap: 8px; } .seg a { font-size: 13px; } .seg.small { width: 178px; } .avg small { font-size: 12.5px; } }

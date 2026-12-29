@@ -1,7 +1,7 @@
 // Reads the file from "Send my last 7 days" and says what to add in the next release:  node tools/learn.js <file>
 // The file is somebody's private week. It is only read, nothing is stored, and it never belongs in this repository.
 const fs = require('fs'), path = require('path'), C = require('../core.js'), J = f => JSON.parse(fs.readFileSync(path.join(__dirname, '..', f), 'utf8'));
-const text = fs.readFileSync(process.argv[2], 'utf8'), file = C.importText(text); if (!file) { console.error('That is not a Carafe file.'); process.exit(1); }
+const text = fs.readFileSync(process.argv[2], 'utf8'), file = C.importText(text); if (!file) { console.error('That is not a Calorie Jar file.'); process.exit(1); }
 const safe = s => (typeof s === 'string' ? s : '').replace(/[^\p{L}\p{N} .,'()&%/-]/gu, '').slice(0, 80), book = C.makeBook(J('foods.json'), {}), recipes = J('recipes.json');
 let raw = {}; try { const at = text.lastIndexOf('\n' + C.MARK); raw = JSON.parse(text.slice(at + 1 + C.MARK.length)).like || {}; } catch (e) { raw = {}; }
 const count = new Map(); let guesses = 0;

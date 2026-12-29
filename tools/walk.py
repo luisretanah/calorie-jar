@@ -37,7 +37,7 @@ def until(p, js):
     return False
 def put(p, words): p.fill('#what', words); p.wait_for_timeout(460); p.click('.results .main'); p.wait_for_selector('.today')  # a person types slower than this
 used = lambda p, i: int(p.locator('.pour').nth(i).get_attribute('aria-label').split(': ')[1].split(' of ')[0])  # the drawn number is still on its way
-shot = os.path.join(tempfile.gettempdir(), 'carafe-photo.png')
+shot = os.path.join(tempfile.gettempdir(), 'calorie-jar-photo.png')
 open(shot, 'wb').write(base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAYAAACNMs+9AAAAFUlEQVR42mP8z8BQz0AEYBxVSF+FABJADveWkH6oAAAAAElFTkSuQmCC'))
 
 with sync_playwright() as pw:
@@ -54,7 +54,7 @@ with sync_playwright() as pw:
         ok('no numbers are filled in', p.input_value('#wk') == '' and p.input_value('#wp') == '')
         p.fill('#wk', '900'); p.fill('#wp', '90'); p.click('form .main'); ok('below the floor it says so and does not start', 'doctor' in p.inner_text('.note') and p.locator('.today').count() == 0)
         p.fill('#wk', '1600'); p.click('form .main'); p.wait_for_selector('.today')
-        ok('a day with nothing in it is a full carafe', left(p) == 1600 and 'undefined' not in p.inner_text('body') and 'NaN' not in p.inner_text('body'))
+        ok('a day with nothing in it is a full jar', left(p) == 1600 and 'undefined' not in p.inner_text('body') and 'NaN' not in p.inner_text('body'))
 
         print('Breakfast in three moves')
         p.click('.pour.now'); p.wait_for_selector('.meal'); ok('the current meal is breakfast', p.inner_text('h1') == 'Breakfast')
@@ -70,11 +70,11 @@ with sync_playwright() as pw:
         print('The pour')
         p.goto(U + '#/'); p.click('.pour >> nth=1'); p.wait_for_selector('#what'); lvl = "+document.querySelector('.withglass .glass .juice rect').getAttribute('y')"; y0 = p.evaluate(lvl); p.fill('#what', 'chicken with rice'); p.wait_for_timeout(600); y1 = p.evaluate(lvl); ok('the glass fills while the meal is typed', y1 < y0 - 10, [y0, y1])
         p.fill('#what', ''); p.wait_for_timeout(600); ok('and empties when the words go', p.evaluate(lvl) == y0); p.fill('#what', 'chicken with rice'); p.wait_for_timeout(600)
-        p.evaluate("window.seen = []; const go = () => { const b = document.querySelectorAll('.pour b')[1]; if (b) seen.push([b.textContent, !!document.querySelector('.glass.lands'), document.querySelector('.carafe .big').textContent]); requestAnimationFrame(go); }; go(); 0")
+        p.evaluate("window.seen = []; const go = () => { const b = document.querySelectorAll('.pour b')[1]; if (b) seen.push([b.textContent, !!document.querySelector('.glass.lands'), document.querySelector('.jar .big').textContent]); requestAnimationFrame(go); }; go(); 0")
         before = p.evaluate("Core.dayTotals(JSON.parse(localStorage['carafe.v1']).days['2026-03-10'], JSON.parse(localStorage['carafe.v1']).set).left"); p.click('.results .main'); p.wait_for_selector('.today'); p.wait_for_timeout(1700); seen = p.evaluate('window.seen'); num = [int(x[0]) for x in seen]
         ok('the filled glass lands in its place', any(x[1] for x in seen) and not seen[-1][1]); ok('its number counts up from where it was', num[0] == 0 and num == sorted(num) and len(set(num)) > 8, num[:12]); ok('and both end on the exact number', num[-1] == used(p, 1) and int(seen[-1][2].replace(',', '')) == left(p) == before - used(p, 1), seen[-1])
-        p.click('.undo'); p.wait_for_timeout(60); p.click('.pour >> nth=1'); p.wait_for_selector('#what', timeout=400); ok('a tap in the middle of it works at once', True); p.click('.back'); p.wait_for_timeout(1700); ok('and nothing is left half way', p.locator('.pour b').nth(1).inner_text() == '0' and int(p.locator('.carafe .big').first.text_content().replace(',', '')) == left(p))
-        p.emulate_media(reduced_motion='reduce'); p.click('.pour >> nth=1'); put(p, 'chicken with rice'); ok('with less motion the numbers are simply there', p.locator('.pour b').nth(1).inner_text() == str(used(p, 1)) and int(p.locator('.carafe .big').first.text_content().replace(',', '')) == left(p)); p.click('.undo'); p.emulate_media(reduced_motion='no-preference')
+        p.click('.undo'); p.wait_for_timeout(60); p.click('.pour >> nth=1'); p.wait_for_selector('#what', timeout=400); ok('a tap in the middle of it works at once', True); p.click('.back'); p.wait_for_timeout(1700); ok('and nothing is left half way', p.locator('.pour b').nth(1).inner_text() == '0' and int(p.locator('.jar .big').first.text_content().replace(',', '')) == left(p))
+        p.emulate_media(reduced_motion='reduce'); p.click('.pour >> nth=1'); put(p, 'chicken with rice'); ok('with less motion the numbers are simply there', p.locator('.pour b').nth(1).inner_text() == str(used(p, 1)) and int(p.locator('.jar .big').first.text_content().replace(',', '')) == left(p)); p.click('.undo'); p.emulate_media(reduced_motion='no-preference')
 
         print('A dinner out')
         p.goto(U + '#/'); p.click('.pour >> nth=2'); p.click('text=Ate out? Guess'); p.dblclick('text=Big >> nth=0'); p.wait_for_selector('.today'); ok('one tap on a size is enough', used(p, 2) == 850)
@@ -114,8 +114,8 @@ with sync_playwright() as pw:
         print('A copy goes out and comes back')
         p.goto(U + '#/weeks'); keep = p.evaluate("JSON.parse(localStorage['carafe.v1']).days")
         with p.expect_download() as d: p.click('text=Keep a copy of everything')
-        f = os.path.join(tempfile.gettempdir(), 'carafe-copy.txt'); d.value.save_as(f); ok('the copy can be read by a person', 'Banana' in open(f, encoding='utf8').read())
-        p.goto(U + '#/about'); p.click('text=Erase everything'); ok('erasing asks once more', p.evaluate("!!localStorage['carafe.v1']")); p.click('text=Yes, erase'); p.wait_for_selector('#wk'); ok('then nothing is left', p.evaluate("Object.keys(localStorage).filter(k => k.startsWith('carafe') && JSON.parse(localStorage[k]).set).length") == 0)
+        f = os.path.join(tempfile.gettempdir(), 'calorie-jar-copy.txt'); d.value.save_as(f); ok('the copy can be read by a person', 'Banana' in open(f, encoding='utf8').read())
+        p.goto(U + '#/about'); p.click('text=Erase everything'); ok('erasing asks once more', p.evaluate("!!localStorage['carafe.v1']")); p.click('text=Yes, erase'); p.wait_for_selector('#wk'); ok('then nothing is left', p.evaluate("Object.keys(localStorage).filter(k => k.startsWith('jar') && JSON.parse(localStorage[k]).set).length") == 0)
         with p.expect_file_chooser() as fc: p.click('text=I have a copy')
         fc.value.set_files(shot); p.wait_for_timeout(200); ok('a wrong file changes nothing', 'nothing was changed' in p.inner_text('#toast') and p.locator('#wk').count() == 1)
         with p.expect_file_chooser() as fc: p.click('text=I have a copy')
@@ -160,7 +160,7 @@ with sync_playwright() as pw:
         print('What it has learned, and the week'); p.goto(U + '#/tastes'); ok('protein by source, meals by habit', 'Salmon' in p.inner_text('.sources') and p.locator('.most li').count() == 3 and 'Skyr' in p.inner_text('.most')); ok('what is loved and what is not', 'Cod' in p.inner_text('.tastes') and 'Tofu' in p.inner_text('.tastes'))
         p.goto(U + '#/weeks'); p.click('text=Look at it first'); s = p.inner_text('.sharebox pre'); ok('the week can be read before it is sent', 'Most often, lunch' in s and 'Tofu' in s and '1,600' not in s)
         p.evaluate("window.got = null; navigator.canShare = () => true; navigator.share = x => { window.got = x; return Promise.resolve(); }; 0"); p.click('text=Send my last 7 days'); until(p, "!!JSON.parse(localStorage['carafe.v1']).sent"); f = p.evaluate('window.got.files[0].text()'); ok('exactly that is sent', f.split('--- for the app')[0].strip() == s.strip() and '"set"' not in f and '"mem"' not in f)
-        w = os.path.join(tempfile.gettempdir(), 'carafe-week-test.txt'); open(w, 'w', encoding='utf8').write(f); q = subprocess.run(['node', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'learn.js'), w], capture_output=True, text=True); ok('and the next release can learn from it', q.returncode == 0 and 'Cod' in q.stdout and 'Tofu' in q.stdout, q.stderr[:200])
+        w = os.path.join(tempfile.gettempdir(), 'calorie-jar-week-test.txt'); open(w, 'w', encoding='utf8').write(f); q = subprocess.run(['node', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'learn.js'), w], capture_output=True, text=True); ok('and the next release can learn from it', q.returncode == 0 and 'Cod' in q.stdout and 'Tofu' in q.stdout, q.stderr[:200])
         c.close()
 
     if PART in ('narrow', 'wide'):

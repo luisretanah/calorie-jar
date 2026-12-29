@@ -1,8 +1,8 @@
-/* Carafe: the screens. State lives in localStorage on this phone, photos in IndexedDB.
+/* Calorie Jar: the screens. State lives in localStorage on this phone, photos in IndexedDB.
    Text is only ever placed as text (textContent), never as markup. */
 (function () {
 'use strict';
-const C = Core, A = Art, VERSION = '1.2', KEY = 'carafe.v1';
+const C = Core, A = Art, VERSION = '1.3', KEY = 'carafe.v1';
 const $ = s => document.querySelector(s), view = $('#view'), tabs = $('#tabs');
 function h(tag, at, ...kids) {
   const el = document.createElement(tag);
@@ -85,11 +85,11 @@ function head(to, label, title, sub) { return h('header', { cls: 'head' }, back(
 
 /* ---------- first time ---------- */
 function Welcome() {
-  const pic = A.carafe(); pic.set(1, 0, ''); pic.el.classList.add('mute');
+  const pic = A.jar(); pic.set(1, 0, ''); pic.el.classList.add('mute');
   if (iphone() && !standalone() && !state.look) {
-    return h('section', { cls: 'welcome' }, pic.el, h('h1', {}, 'Put Carafe on your home screen first'),
+    return h('section', { cls: 'welcome' }, pic.el, h('h1', {}, 'Put Calorie Jar on your home screen first'),
       h('p', {}, 'Then it opens like an app, works without internet, and keeps what you write. In Safari, nothing you write is kept.'),
-      h('ol', { cls: 'steps' }, h('li', {}, 'Tap the Share button ', A.icon('share'), h('span', { cls: 'soft' }, ' (on newer iPhones it is behind the three dots)')), h('li', {}, 'Choose “Add to Home Screen”', h('span', { cls: 'soft' }, ' and leave “Open as Web App” on, if you see it')), h('li', {}, 'Open Carafe from there')),
+      h('ol', { cls: 'steps' }, h('li', {}, 'Tap the Share button ', A.icon('share'), h('span', { cls: 'soft' }, ' (on newer iPhones it is behind the three dots)')), h('li', {}, 'Choose “Add to Home Screen”', h('span', { cls: 'soft' }, ' and leave “Open as Web App” on, if you see it')), h('li', {}, 'Open Calorie Jar from there')),
       btn('quiet', null, () => { state.look = true; save(); render(); }, 'Only look around in Safari'));
   }
   const kcal = h('input', { id: 'wk', type: 'text', inputmode: 'numeric', autocomplete: 'off', maxlength: 5 }), prot = h('input', { id: 'wp', type: 'text', inputmode: 'numeric', autocomplete: 'off', maxlength: 3 }), note = h('p', { cls: 'note', role: 'alert' });
@@ -97,7 +97,7 @@ function Welcome() {
     const k = +kcal.value.replace(/\D/g, ''), p = +prot.value.replace(/\D/g, ''), bad = limitNote(k, p); if (bad) { note.textContent = bad; return; }
     state.set = C.makeSettings(k, p); save(); try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) { /* the phone decides */ } location.hash = '#/'; render();
   };
-  return h('section', { cls: 'welcome' }, pic.el, h('h1', {}, 'Every day starts with a full carafe'),
+  return h('section', { cls: 'welcome' }, pic.el, h('h1', {}, 'Every day starts with a full jar'),
     h('p', {}, 'Each meal pours a glass from it. The big number is always what is left.'),
     h('form', { on: { submit: e => { e.preventDefault(); start(); } } }, h('label', { for: 'wk' }, h('span', {}, 'Calories a day'), kcal), h('label', { for: 'wp' }, h('span', {}, 'Protein a day, in grams'), prot), note, h('button', { cls: 'main', type: 'submit' }, 'Start')),
     btn('quiet', null, pickCopy, 'I have a copy to bring back'));
@@ -105,18 +105,18 @@ function Welcome() {
 function limitNote(k, p) {
   const [a, b] = C.LIMITS.kcal, [x, y] = C.LIMITS.protein;
   if (!k || k > b) return 'Please enter calories between ' + C.fmt(a) + ' and ' + C.fmt(b) + '.';
-  if (k < a) return 'Carafe starts at ' + C.fmt(a) + '. A lower number is something to settle with a doctor.';
+  if (k < a) return 'Calorie Jar starts at ' + C.fmt(a) + '. A lower number is something to settle with a doctor.';
   if (!p || p < x || p > y) return 'Please enter protein between ' + x + ' and ' + y + ' grams.';
   return '';
 }
 
 /* ---------- today ---------- */
-let main = null; // the carafe stays the same drawing, so it can pour
+let main = null; // the jar stays the same drawing, so it can pour
 let levels = null; // what the glasses showed last: the next pour starts there
 let cup = null; // the glass on the meal page, on its way back to its place on the day
 function Today(d) {
   const set = state.set, t = C.dayTotals(dayOf(d), set), isT = d === today(), sl = C.slotNow(now());
-  if (!main) main = A.carafe();
+  if (!main) main = A.jar();
   const was = levels && levels.day === d ? levels : null, poured = was && C.SLOTS.some(s => was[s] !== t.meals[s].k), comes = poured && cup && cup.d === d && was[cup.s] !== t.meals[cup.s].k ? cup : null, hold = comes ? 240 : 0; cup = comes;
   main.set(t.left / set.kcal, t.left, t.left < 0 ? 'kcal over today' : isT ? 'kcal left today' : 'kcal left that day', main.day !== d, Math.min(1, t.protein / set.protein), hold); main.day = d;
   const live = levels = { day: d, protein: was ? was.protein : t.protein }; for (const s of C.SLOTS) live[s] = was ? was[s] : t.meals[s].k;
@@ -243,7 +243,7 @@ function Photo(d, s, e) {
 }
 async function takePhoto(inp, d, s) {
   const f = inp.files && inp.files[0]; if (!f) return;
-  if (!keeps()) { inp.value = ''; toast('In Safari no photo is kept. Put Carafe on your home screen first.'); return; }
+  if (!keeps()) { inp.value = ''; toast('In Safari no photo is kept. Put Calorie Jar on your home screen first.'); return; }
   inp.value = '';
   try { // drawn again at a small size: that also drops the place and time stored inside the picture
     const bmp = await createImageBitmap(f), k = Math.min(1, 900 / Math.max(bmp.width, bmp.height)), cv = document.createElement('canvas');
@@ -271,7 +271,7 @@ function Packet(d, s, name) {
   const [n, nl] = f('pn', 'What is it?', { maxlength: 60, value: name || '', placeholder: 'My usual yogurt' }), [k, kl] = f('pk', [h('i', { cls: 'dot' }, '1'), 'kcal in 100 g'], { inputmode: 'decimal', maxlength: 6 }), [p, pl] = f('pp', [h('i', { cls: 'dot' }, '2'), 'Protein in 100 g'], { inputmode: 'decimal', maxlength: 5 }), [g, gl] = f('pg', 'How much you had, in g or ml', { inputmode: 'decimal', maxlength: 5 });
   const V = i => parseFloat(i.value.replace(',', '.')), out = h('p', { cls: 'guide', 'aria-live': 'polite' }), show = () => { const a = V(k) * V(g) / 100; out.textContent = isFinite(a) ? 'That is ' + C.fmt(a) + ' calories.' : ''; };
   for (const i of [k, g]) i.addEventListener('input', show);
-  return h('section', { cls: 'packet' }, head('meal/' + d + '/' + s, C.NAMES[s], 'From a packet', 'Copy it once from the back of the packet. Next time Carafe knows it.'), A.label(),
+  return h('section', { cls: 'packet' }, head('meal/' + d + '/' + s, C.NAMES[s], 'From a packet', 'Copy it once from the back of the packet. Next time Calorie Jar knows it.'), A.label(),
     h('form', { on: { submit: e => { e.preventDefault(); keep(); } } }, nl, h('div', { cls: 'two' }, kl, pl), gl, out, h('button', { cls: 'main', type: 'submit' }, 'Keep it and add it')));
   function keep() {
       const kc = V(k), pr = V(p) || 0, gr = V(g), title = n.value.trim(); if (!title) return toast('Please give it a name.'); if (!(kc >= 0 && kc <= 950)) return toast('The kcal in 100 g should be between 0 and 950.'); if (!(pr >= 0 && pr <= 100)) return toast('The protein in 100 g should be between 0 and 100.'); if (!(gr > 0 && gr <= 3000)) return toast('Please say how much you had, in grams.');
@@ -345,7 +345,7 @@ function Plan() {
 
 /* ---------- what it has learned ---------- */
 function Tastes() {
-  const k = C.likes(state.days, state.mem, RECIPES, today()), hd = head('weeks', 'Weeks', 'What Carafe has learned');
+  const k = C.likes(state.days, state.mem, RECIPES, today()), hd = head('weeks', 'Weeks', 'What the jar has learned');
   const mine = on => RECIPES.filter(r => state.mem[on][r.id]), row = (title, on) => mine(on).length > 0 && [h('h2', {}, title), h('div', { cls: 'shelf' }, mine(on).map(r => h('a', { href: '#/recipe/' + r.id + '/' + r.meal }, A.plate(r.art, r.id), h('span', {}, r.n))))];
   if (k.days < 3) return h('section', { cls: 'tastes' }, hd, h('div', { cls: 'soon' }, A.glass(k.days || 0.4, 4.5, { nomark: true }), h('p', { cls: 'guide' }, 'Write down three days and this page fills up: what you eat most, and where your protein comes from.')), row('You love', 'love'), row('Not for you', 'skip'));
   const src = k.sources, rest = Math.max(0, k.protein - src.reduce((a, x) => a + x.g, 0)), all = [...src, ...(rest > 0.5 ? [{ n: 'Everything else', g: rest }] : [])], L = A.layers(all.map(x => x.g / k.protein));
@@ -370,22 +370,22 @@ function Weeks() {
     h('div', { cls: 'week' }, w.days.map(x => x.day > t ? h('span', { cls: 'wd later' }, A.glass(0, 1, { nomark: true }), h('b', {}, letter(x.day)), h('small', {}, ' ')) : h('a', { cls: 'wd' + (x.day === t ? ' now' : ''), href: '#/' + dayPath(x.day), 'aria-label': C.parseDay(x.day).toLocaleDateString('en-US', { weekday: 'long' }) + ': ' + (x.logged ? C.fmt(x.used) : 'nothing written down') }, A.glass(x.used, set.kcal, { leaf: leafy(x) }), h('b', {}, letter(x.day)), h('small', {}, x.logged ? C.fmt(x.used) : ' ')))),
     h('p', { cls: 'soft center small' }, 'The mark is ' + C.fmt(set.kcal) + '. A leaf means your protein was in it.'), h('p', { cls: 'guide' }, say),
     old.length > 0 && h('h2', {}, 'Before that'), old.length > 0 && h('ul', { cls: 'old' }, old.map(o => h('li', {}, h('span', { cls: 'rng' }, range(o.start)), h('span', { cls: 'bars' }, o.days.map(x => { const i = h('i', { cls: x.logged ? '' : 'none' }); if (leafy(x)) i.append(h('u')); i.style.height = (x.logged ? Math.max(8, Math.min(100, x.used / set.kcal * 66)) : 6) + '%'; return h('a', { href: '#/' + dayPath(x.day), 'aria-label': dateText(x.day) + ': ' + (x.logged ? C.fmt(x.used) : 'nothing written down') }, i); })), h('span', { cls: 'avg' }, o.n ? [h('b', {}, C.fmt(o.kcal)), h('small', {}, o.protein + ' g protein')] : h('small', {}, 'a quiet week'))))),
-    h('a', { cls: 'learned', href: '#/tastes' }, A.layers([0.4, 0.25, 0.15, 0.2]).el, h('span', {}, h('b', {}, 'What Carafe has learned'), h('span', {}, 'What you eat most, and where your protein comes from.')), A.icon('next')),
-    h('div', { cls: 'sharebox' }, h('h2', {}, 'Send your week'), h('p', {}, 'One file with the last 7 days and their totals, what you had most often in the last four weeks, the recipes you love or do not want, and every word Carafe did not know so far. Better recipes and foods come from it. You choose who gets it. Your photos and your targets stay here.'), btn('main', null, once(() => shareFile(C.addDays(t, -6), t, 'My last 7 days', 'week')), A.icon('share'), 'Send my last 7 days'),
+    h('a', { cls: 'learned', href: '#/tastes' }, A.layers([0.4, 0.25, 0.15, 0.2]).el, h('span', {}, h('b', {}, 'What the jar has learned'), h('span', {}, 'What you eat most, and where your protein comes from.')), A.icon('next')),
+    h('div', { cls: 'sharebox' }, h('h2', {}, 'Send your week'), h('p', {}, 'One file with the last 7 days and their totals, what you had most often in the last four weeks, the recipes you love or do not want, and every word Calorie Jar did not know so far. Better recipes and foods come from it. You choose who gets it. Your photos and your targets stay here.'), btn('main', null, once(() => shareFile(C.addDays(t, -6), t, 'My last 7 days', 'week')), A.icon('share'), 'Send my last 7 days'),
       h('details', {}, h('summary', {}, 'Look at it first'), h('pre', {}, weekText(t).split(C.MARK)[0].trim()))),
-    h('nav', { cls: 'menu', 'aria-label': 'More' }, h('a', { href: '#/numbers' }, A.icon('sliders'), 'My numbers', A.icon('next')), btn('', null, once(() => shareFile('0000-00-00', '9999-99-99', 'Everything in Carafe', 'copy')), A.icon('box'), 'Keep a copy of everything', A.icon('next')), btn('', null, pickCopy, A.icon('in'), 'Bring a copy back', A.icon('next')), h('a', { href: '#/about' }, A.icon('info'), 'About Carafe', A.icon('next'))));
+    h('nav', { cls: 'menu', 'aria-label': 'More' }, h('a', { href: '#/numbers' }, A.icon('sliders'), 'My numbers', A.icon('next')), btn('', null, once(() => shareFile('0000-00-00', '9999-99-99', 'Everything in Calorie Jar', 'copy')), A.icon('box'), 'Keep a copy of everything', A.icon('next')), btn('', null, pickCopy, A.icon('in'), 'Bring a copy back', A.icon('next')), h('a', { href: '#/about' }, A.icon('info'), 'About Calorie Jar', A.icon('next'))));
 }
 const weekText = t => C.exportText(state, C.addDays(t, -6), t, 'My last 7 days', false, C.likes(state.days, state.mem, RECIPES, t));
 const sentNow = kind => { if (kind === 'week') { state.sent = today(); save(); } };
 async function shareFile(from, to, title, kind) {
-  const text = kind === 'copy' ? C.exportText(state, from, to, title, true) : weekText(to), name = 'carafe-' + kind + '-' + today() + '.txt', file = new File([text], name, { type: 'text/plain' });
+  const text = kind === 'copy' ? C.exportText(state, from, to, title, true) : weekText(to), name = 'calorie-jar-' + kind + '-' + today() + '.txt', file = new File([text], name, { type: 'text/plain' });
   try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file] }); sentNow(kind); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
   const u = URL.createObjectURL(file), a = h('a', { href: u, download: name }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 10000); sentNow(kind); toast('Saved as ' + name);
 }
 function pickCopy() {
   const i = h('input', { type: 'file', accept: '.txt,text/plain' });
   i.addEventListener('change', async () => { const f = i.files[0]; if (!f) return; let d = null; try { d = f.size < 2e7 ? C.importText(await f.text()) : null; } catch (e) { d = null; }
-    if (!d) return toast('That is not a Carafe copy, so nothing was changed.'); state = C.merge(state, d); save(); rebook(); render(); toast('Your copy is back. Nothing on this phone was removed.'); });
+    if (!d) return toast('That is not a Calorie Jar copy, so nothing was changed.'); state = C.merge(state, d); save(); rebook(); render(); toast('Your copy is back. Nothing on this phone was removed.'); });
   i.click();
 }
 function Numbers() {
@@ -399,9 +399,9 @@ function Numbers() {
 }
 let sure = false;
 function About() {
-  return h('section', { cls: 'about' }, head('weeks', 'Weeks', 'About Carafe'),
-    h('p', {}, 'Everything you write stays on this phone. Carafe has no account and no server, and it cannot send anything by itself. If you delete the app, your days go with it, so keep a copy now and then.'),
-    h('p', {}, 'Household portions are averages, so the numbers steer you well but are never exact. Carafe does arithmetic. It does not give medical advice.'),
+  return h('section', { cls: 'about' }, head('weeks', 'Weeks', 'About Calorie Jar'),
+    h('p', {}, 'Everything you write stays on this phone. Calorie Jar has no account and no server, and it cannot send anything by itself. If you delete the app, your days go with it, so keep a copy now and then.'),
+    h('p', {}, 'Household portions are averages, so the numbers steer you well but are never exact. Calorie Jar does arithmetic. It does not give medical advice.'),
     h('h2', {}, 'Where the numbers come from'), h('p', {}, 'Max Rubner-Institut (2025): Bundeslebensmittelschlüssel (BLS), Version 4.0, Karlsruhe, DOI 10.25826/Data20251217-134202-0, license ', h('a', { href: 'https://creativecommons.org/licenses/by/4.0/', target: '_blank', rel: 'noopener noreferrer' }, 'CC BY 4.0'), '. Changes: a selection of foods, English names, values rounded, some mixed into dishes.'), h('p', {}, 'U.S. Department of Agriculture, Agricultural Research Service: FoodData Central, FNDDS 2021-2023 and SR Legacy, public domain (CC0). Selected, renamed, and rounded.'), h('p', {}, 'Oatly Barista: the pack label as the store and Open Food Facts list it, per 100 ml.'), h('p', {}, 'Products from the store: ', h('a', { href: 'https://world.openfoodfacts.org', target: '_blank', rel: 'noopener noreferrer' }, 'Open Food Facts'), ' and its volunteers, ', h('a', { href: 'https://opendatacommons.org/licenses/odbl/1-0/', target: '_blank', rel: 'noopener noreferrer' }, 'Open Database License'), '. A selection, names shortened, values rounded. If the pack says something else, the pack is right. The whole list is the file shop.json at this address, free to use under the same license.'),
     h('p', { cls: 'soft small' }, 'Version ' + VERSION),
     btn('quiet', null, () => { if (!sure) { sure = true; render(true); return; } sure = false; localStorage.removeItem(KEY); localStorage.removeItem(KEY + '.bak'); state = structuredClone(EMPTY); rebook(); photos.tidy(); turn = { day: '', n: 0 }; again = 0; location.hash = '#/'; render(); toast('Everything is erased.'); }, sure ? 'Yes, erase all my days for good' : 'Erase everything on this phone'), sure && btn('quiet', null, () => { sure = false; render(true); }, 'No, keep it'));
@@ -436,10 +436,10 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) retur
 addEventListener('storage', e => { if (e.key === KEY && e.newValue) { state = load(); rebook(); render(true); } });
 
 /* ---------- start ---------- */
-if (window.top !== window.self) { document.body.textContent = 'Please open Carafe on its own page.'; return; } // never inside somebody else's page
+if (window.top !== window.self) { document.body.textContent = 'Please open Calorie Jar on its own page.'; return; } // never inside somebody else's page
 let fresh = false;
 const get = f => fetch(f).then(r => { if (!r.ok) throw new Error(f); return r.json(); });
-view.replaceChildren(h('p', { cls: 'loading' }, 'Filling the carafe'));
+view.replaceChildren(h('p', { cls: 'loading' }, 'Filling the jar'));
 Promise.all([get('foods.json'), get('recipes.json')]).then(([f, r]) => {
   FOODS = f; RECIPES = r; rebook(); render(); photos.tidy();
   const again = () => { const w = $('#what'); if (w && w.value) w.dispatchEvent(new Event('input')); }; // what is typed already is read once more

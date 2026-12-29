@@ -1,4 +1,4 @@
-/* Carafe: all the arithmetic and all the word reading, without any screen.
+/* Calorie Jar: all the arithmetic and all the word reading, without any screen.
    Runs in the browser and in Node (tests/core.test.js). No network, no storage. */
 (function (root) {
 'use strict';
@@ -54,9 +54,9 @@ function guide(t, set, now, isToday) {
   const open = ['b', 'l', 'd'].filter(s => !t.meals[s].has && !late && h < ends[s]);
   const missed = ['b', 'l', 'd'].filter(s => !t.meals[s].has && (late || h >= ends[s]));
   const low = a => listWords(a.map(s => NAMES[s].toLowerCase()));
-  if (!t.logged) return h >= DAY_ENDS && h < 11 ? 'The carafe is full. Breakfast can be about ' + fmt(set.share.b) + '.'
+  if (!t.logged) return h >= DAY_ENDS && h < 11 ? 'The jar is full. Breakfast can be about ' + fmt(set.share.b) + '.'
     : 'Nothing written down yet. A rough guess is enough, tap a glass.';
-  if (t.left < 0) return fmt(-t.left) + ' over for today. One day changes little, tomorrow the carafe is full again.';
+  if (t.left < 0) return fmt(-t.left) + ' over for today. One day changes little, tomorrow the jar is full again.';
   if (open.length) {
     const keep = open.reduce((a, s) => a + set.share[s], 0), free = t.left - keep;
     if (missed.length) return 'Keep ' + fmt(Math.min(keep, Math.max(0, t.left))) + ' for ' + low(open) + '. If you had ' + low(missed) + ', a rough guess is enough.';
@@ -479,7 +479,7 @@ function usualMeal(days, slot, day) {
   }
   const top = [...seen.values()].sort((a, b) => b.n - a.n)[0]; return top && top.n >= 3 && top.n * 3 >= had ? top : null;
 }
-/* For the page "What Carafe has learned" and for the week that is sent. */
+/* For the page "What the jar has learned" and for the week that is sent. */
 function likes(days, mem, recipes, day) {
   const byId = new Map(recipes.map(r => [r.id, r])), top = {}, prot = new Map(), meal = {}; let n = 0, all = 0;
   for (const s of SLOTS) { top[s] = new Map(); meal[s] = [0, 0]; }

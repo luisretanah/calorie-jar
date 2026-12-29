@@ -1,4 +1,4 @@
-/* Carafe: the drawings. The carafe and its four glasses, and every plate, drawn from the recipe's own ingredients. */
+/* Calorie Jar: the drawings. The jar and its four glasses, and every plate, drawn from the recipe's own ingredients. */
 (function (root) {
 'use strict';
 const NS = 'http://www.w3.org/2000/svg';
@@ -11,13 +11,14 @@ function s(tag, at, ...kids) {
 let ids = 0;
 const uid = p => p + (++ids);
 
-/* ---------- carafe ---------- */
-const TOP = 74, BOTTOM = 312; // the liquid stands between these two heights
-const half = y => { // half width of the inside at a height: neck, shoulder, belly, rounded foot
-  if (y < 84) return 38;
-  if (y < 190) { const t = (y - 84) / 106, e = t * t * (3 - 2 * t); return 38 + e * 80; }
-  if (y < 292) return 118 - Math.pow((y - 190) / 102, 2) * 4;
-  return 114 - (1 - Math.sqrt(Math.max(0, 1 - Math.pow((y - 292) / 20, 2)))) * 20;
+/* ---------- the jar ---------- */
+const TOP = 78, BOTTOM = 312; // the liquid stands between these two heights
+const half = y => { // half width of the inside at a height: wide mouth, round shoulder, a soft belly, rounded foot
+  if (y < 64) return 78;
+  const belly = 122 - Math.pow((y - 200) / 112, 2) * 5;
+  if (y < 136) return 78 + Math.sqrt(1 - Math.pow((136 - y) / 72, 2)) * (belly - 78);
+  if (y < 268) return belly;
+  return belly - (1 - Math.sqrt(Math.max(0, 1 - Math.pow((y - 268) / 44, 2)))) * 42;
 };
 const LEVELS = (() => { // the picture is honest: half of the day is half of the drink, not half of the height
   const a = []; let sum = 0;
@@ -27,7 +28,7 @@ const LEVELS = (() => { // the picture is honest: half of the day is half of the
 function levelY(f) { f = Math.max(0, Math.min(1, f)); if (f <= 0) return BOTTOM + 14; for (const [y, v] of LEVELS) if (v >= f) return y; return TOP; }
 function outline(grow) {
   const L = [], R = [];
-  for (let y = 40; y <= 312; y += 4) { const w = half(y) + grow; L.push((160 - w).toFixed(1) + ' ' + y); R.unshift((160 + w).toFixed(1) + ' ' + y); }
+  for (let y = 40; y <= 312; y += 2) { const w = half(y) + grow; L.push((160 - w).toFixed(1) + ' ' + y); R.unshift((160 + w).toFixed(1) + ' ' + y); }
   return 'M' + L.join('L') + 'L' + R.join('L') + 'Z';
 }
 /* ---------- one clock for everything that pours: the level goes first, the surface settles after it ---------- */
@@ -39,7 +40,7 @@ function flow(step, wait, sway, pour) { // step gets how far the pour is (0 to 1
   raf = requestAnimationFrame(tick); return () => cancelAnimationFrame(raf);
 }
 
-function carafe() {
+function jar() {
   const id = uid('c'), clip = id + 'i', liq = id + 'l', wet = id + 'w', dry = id + 'd';
   const liquid = s('rect', { x: 20, width: 280, height: 330, fill: `url(#${liq})` });
   const surface = s('ellipse', { cx: 160, ry: 7, class: 'surface' });
@@ -50,23 +51,23 @@ function carafe() {
   /* the mint grows with the protein: one leaf for each third */
   const leaves = [[184, 48, 0, 'M184 48c10-8 21-9 32-3-9 9-21 10-32 3z'], [190, 34, 1 / 3, 'M190 34c-14-2-22-10-24-22 13 0 22 8 24 22z'], [196, 24, 2 / 3, 'M196 24c2-13 10-21 23-23 0 13-9 22-23 23z']].map(([x, y, from, d]) => [x, y, from, s('path', { d })]);
   const glow = s('ellipse', { cx: 196, cy: 324, rx: 138, ry: 15, fill: `url(#${id}g)` });
-  const el = s('svg', { viewBox: '0 0 320 344', class: 'carafe', 'aria-hidden': 'true' },
+  const el = s('svg', { viewBox: '0 0 320 344', class: 'jar', 'aria-hidden': 'true' },
     s('defs', {},
       s('clipPath', { id: clip }, s('path', { d: outline(-3) })),
       s('clipPath', { id: wet }, wetR), s('clipPath', { id: dry }, dryR),
       s('linearGradient', { id: liq, x1: 0, y1: 0, x2: 0.25, y2: 1 }, s('stop', { offset: 0, class: 'q1' }), s('stop', { offset: 0.55, class: 'q2' }), s('stop', { offset: 1, class: 'q3' })),
       s('radialGradient', { id: id + 'g' }, s('stop', { offset: 0, class: 'q2', 'stop-opacity': 0.75 }), s('stop', { offset: 1, class: 'q1', 'stop-opacity': 0 })),
       s('linearGradient', { id: id + 'h', x1: 0, x2: 1 }, s('stop', { offset: 0, 'stop-color': '#fff', 'stop-opacity': 0.85 }), s('stop', { offset: 1, 'stop-color': '#fff', 'stop-opacity': 0 }))),
-    glow, s('ellipse', { cx: 160, cy: 321, rx: 112, ry: 8, class: 'shade' }),
+    glow, s('ellipse', { cx: 160, cy: 321, rx: 108, ry: 8, class: 'shade' }),
     s('path', { d: outline(0), class: 'glassfill' }),
     s('g', { 'clip-path': `url(#${clip})` }, drink,
-      s('path', { d: 'M62 196c-8 34-7 70 6 100', class: 'shine wide' }), s('path', { d: 'M254 190c8 30 8 62 0 92', class: 'shine' })),
+      s('path', { d: 'M56 150c-5 36-4 80 5 112', class: 'shine wide' }), s('path', { d: 'M267 156c4 32 4 62 0 90', class: 'shine' })),
     s('g', { 'clip-path': `url(#${wet})` }, inWet), s('g', { 'clip-path': `url(#${dry})` }, inDry),
     s('path', { d: outline(0), class: 'glassline' }),
-    s('path', { d: 'M134 52c-2 14-2 26 0 38', class: 'shine' }),
-    s('path', { d: 'M122 40c-7-5-12-12-13-20 16 5 86 5 102 0-1 8-6 15-13 20', class: 'glassline lip' }),
-    s('ellipse', { cx: 160, cy: 20, rx: 51, ry: 6, class: 'glassline rim' }),
-    s('g', { class: 'sprig' }, s('path', { d: 'M176 66C182 46 190 30 204 10', class: 'stem' }), leaves.map(l => l[3])));
+    s('path', { d: 'M84 44c34 9 118 11 152 3M84 56c34 9 118 11 152 3', class: 'glassline thread' }), // the thread of a screw top is what makes it a jar
+    s('path', { d: 'M78 22v11c0 11 164 11 164 0V22', class: 'glassline lip' }),
+    s('ellipse', { cx: 160, cy: 22, rx: 82, ry: 8, class: 'glassline rim' }),
+    s('g', { class: 'sprig', transform: 'translate(24 4)' }, s('path', { d: 'M168 82C178 54 188 32 204 10', class: 'stem' }), leaves.map(l => l[3])));
   let now = null, stop = () => {};
   const put = (f, n, m, tilt) => {
     const y = levelY(f); now = [f, n, m]; drink.setAttribute('transform', tilt ? `rotate(${tilt.toFixed(2)} 160 ${y.toFixed(1)})` : '');
@@ -202,10 +203,10 @@ function plate(spec, name) {
     s('ellipse', { cx: 104, cy: 110, rx: 94, ry: 93, class: 'shade soft' }), inner);
 }
 const ICON = {
-  today: ['M8.5 3.5h7M9.5 3.5v4C9.5 9.5 5.5 11 5.5 15.500a5 5 0 0 0 5 5h3a5 5 0 0 0 5-5C18.500 11 14.500 9.500 14.500 7.500v-4', 'M6 14h12'], recipes: ['M4 12h16a8 8 0 0 1-5 7.400V20.500H9v-1.100A8 8 0 0 1 4 12z', 'M9 8.500c-1.500-1.500 1-2.500 0-4.500M14 8.500c-1.500-1.500 1-2.500 0-4.500'], weeks: ['M5 20V11M9.700 20V7M14.300 20v-6M19 20V4'],
+  today: ['M7 3.500h10M8 3.500v3C6.300 7.200 5.500 8.500 5.500 10.200v7.300a3 3 0 0 0 3 3h7a3 3 0 0 0 3-3v-7.300c0-1.700-.8-3-2.500-3.700v-3', 'M5.500 12.500h13'], recipes: ['M4 12h16a8 8 0 0 1-5 7.400V20.500H9v-1.100A8 8 0 0 1 4 12z', 'M9 8.500c-1.500-1.500 1-2.500 0-4.500M14 8.500c-1.500-1.500 1-2.500 0-4.500'], weeks: ['M5 20V11M9.700 20V7M14.300 20v-6M19 20V4'],
   heart: ['M12 20C5 15.500 3.500 12 3.500 9.200A4.300 4.300 0 0 1 12 7.800a4.300 4.300 0 0 1 8.500 1.400C20.500 12 19 15.500 12 20z'], swap: ['M5 9.500h12.500M14.500 6l3.500 3.500-3.500 3.500', 'M19 15H6.500M9.500 11.800L6 15l3.500 3.500'], hide: ['M12 19.500a7.500 7.500 0 1 0 0-15 7.500 7.500 0 0 0 0 15z', 'M6.800 6.800l10.400 10.400'], list: ['M9.500 6.500H20M9.500 12H20M9.500 17.500H20M5 6.500h.1M5 12h.1M5 17.500h.1'],
   back: ['M15 5l-7 7 7 7'], next: ['M9 5l7 7-7 7'], plus: ['M12 5v14M5 12h14'], minus: ['M5 12h14'], camera: ['M4 8.500h3.500L9 6h6l1.500 2.500H20V19H4z', 'M12 16.500a3.300 3.300 0 1 0 0-6.600 3.300 3.300 0 0 0 0 6.600z'], guess: ['M12 19.500a7.500 7.500 0 1 0 0-15 7.500 7.500 0 0 0 0 15z', 'M9.500 10a2.500 2.500 0 1 1 3.600 2.300c-.8.400-1.100.900-1.100 1.700M12 16.300v.1'], bowl: ['M4 12h16a8 8 0 0 1-16 0z', 'M12 8.500V4M8.500 8.500L7 5.500M15.500 8.500L17 5.500'], close: ['M6 6l12 12M18 6L6 18'], leaf: ['M5 19C5 9 11 5 20 4.500 20 14 15 19 5 19z', 'M5 19L14 10.500'], share: ['M12 15V4M8 7.500L12 3.500l4 4', 'M6 11.500v8.500h12v-8.500'], check: ['M5 12.500l4.500 4.500L19 7.500'], mic: ['M12 14.500a3 3 0 0 0 3-3V6.500a3 3 0 0 0-6 0v5a3 3 0 0 0 3 3z', 'M6 11.500a6 6 0 0 0 12 0M12 17.500V20.500'], packet: ['M6 4h12v16H6z', 'M9 8.500v7M11.500 8.500v7M15 8.500v7'], sliders: ['M4 8h9M17 8h3M4 16h3M11 16h9', 'M15 10a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM9 18a2 2 0 1 0 0-4 2 2 0 0 0 0 4z'], box: ['M4 8l8-4 8 4v8l-8 4-8-4z', 'M4 8l8 4 8-4M12 12v8'], in: ['M12 3.500V14M8 10.500l4 4 4-4', 'M5 13.500v6.500h14v-6.500'], info: ['M12 20a8 8 0 1 0 0-16 8 8 0 0 0 0 16z', 'M12 11v5M12 8v.1'],
 };
 const icon = n => s('svg', { viewBox: '0 0 24 24', class: 'i', 'aria-hidden': 'true' }, ICON[n].map(d => s('path', { d })));
-root.Art = { s, flow, still, carafe, glass, layers, label, plate, icon };
+root.Art = { s, flow, still, jar, glass, layers, label, plate, icon };
 })(globalThis);
