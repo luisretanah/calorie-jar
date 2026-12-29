@@ -56,6 +56,9 @@ with sync_playwright() as pw:
         p.fill('#wk', '1600'); p.click('form .main'); p.wait_for_selector('.today')
         ok('a day with nothing in it is a full jar', left(p) == 1600 and 'undefined' not in p.inner_text('body') and 'NaN' not in p.inner_text('body'))
 
+        ok('the start page carries the name of the app and no arrow back', p.inner_text('h1').startswith('Calorie Jar') and p.locator('.today .back').count() == 0 and p.locator('.days a').all_inner_texts() == ['Yesterday'])
+        ok('every empty glass has the same plus', len(set(p.eval_on_selector_all('.pour .add', 'a => a.map(x => getComputedStyle(x).backgroundColor + getComputedStyle(x).color)'))) == 1 and p.locator('.pour .add').count() == 4)
+
         print('Breakfast in three moves')
         p.click('.pour.now'); p.wait_for_selector('.meal'); ok('the current meal is breakfast', p.inner_text('h1') == 'Breakfast')
         p.fill('#what', 'two eggs, toast with butter and a coffee with milk'); ok('four foods are read', p.locator('.results .row').count() == 4)
@@ -131,7 +134,7 @@ with sync_playwright() as pw:
         ok('a whole day in three sentences', left(p) < 700 and all(used(p, i) > 150 for i in range(3)), left(p)); d1 = left(p)
         p.clock.set_system_time(datetime.datetime.fromisoformat('2026-03-11T01:30:00+01:00')); p.reload(); p.wait_for_selector('.today'); ok('half past one still belongs to the evening', left(p) == d1)
         p.clock.set_system_time(datetime.datetime.fromisoformat('2026-03-11T08:00:00+01:00')); p.reload(); p.wait_for_selector('.today'); ok('the morning starts full', left(p) == 1600)
-        p.click('[aria-label="The day before"]'); p.wait_for_timeout(50); ok('yesterday can still be filled in', left(p) == d1 and 'Yesterday' in p.inner_text('h1')); p.click('.pour >> nth=3'); p.click('.quick .q >> nth=0'); p.click('.back'); ok('and it counts for yesterday', left(p) < d1); p.goto(U + '#/'); p.wait_for_timeout(50); ok('not for today', left(p) == 1600)
+        p.click('.days a:text-is("Yesterday")'); p.wait_for_timeout(50); ok('on yesterday the way to today is written there', p.locator('.days a').all_inner_texts() == ['Mon', 'Today'], p.locator('.days a').all_inner_texts()); ok('yesterday can still be filled in', left(p) == d1 and 'Yesterday' in p.inner_text('h1')); p.click('.pour >> nth=3'); p.click('.quick .q >> nth=0'); p.click('.back'); ok('and it counts for yesterday', left(p) < d1); p.goto(U + '#/'); p.wait_for_timeout(50); ok('not for today', left(p) == 1600)
         p.click('.pour.now'); ok('the next breakfast offers the last one', 'The same as' in p.inner_text('.same'), p.inner_text('.same')); p.click('.same'); p.wait_for_selector('.today'); ok('in one tap', used(p, 0) > 150)
         c.close()
 

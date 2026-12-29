@@ -71,9 +71,10 @@ h2 { font-size: 19px; line-height: 1.25; font-weight: 700; margin: 28px 0 10px; 
 
 /* ---------- today ---------- */
 .today { display: flex; flex-direction: column; min-height: calc(100dvh - var(--safe-t) - var(--safe-b) - var(--bar) - 48px); }
-.dayhead { display: grid; grid-template-columns: 48px 1fr 48px; align-items: center; text-align: center; }
-.dayhead h1 { font-size: 21px; } .dayhead small { display: block; font: 500 14px/1.3 var(--sans); color: var(--ink-2); letter-spacing: 0; }
-.arrow { width: 48px; height: 48px; display: grid; place-items: center; color: var(--ink-2); }
+.dayhead { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-top: 6px; }
+.dayhead h1 { font-size: 27px; line-height: 1.1; } .dayhead small { display: block; font: 500 15px/1.35 var(--sans); color: var(--ink-2); letter-spacing: 0; }
+.days { display: flex; gap: 6px; flex: none; } .days a { display: grid; place-items: center; min-height: 44px; padding: 0 14px; border-radius: 22px; background: var(--sunk); font: 600 15px/1 var(--round); }
+.today:not(.offers) .hero { margin-top: auto; }
 .hero .jar { height: clamp(205px, 40dvh, 360px); width: auto; max-width: 100%; margin-top: 2px; }
 .guide { text-align: center; text-wrap: balance; font-size: 18px; line-height: 1.36; margin: 8px auto 0; max-width: 21em; }
 .waiting { display: flex; gap: 8px; align-items: center; justify-content: center; margin: 10px auto 0; padding: 9px 16px; border-radius: 999px; background: var(--warm-bg); color: var(--warm-ink); font-weight: 600; font-size: 15px; }
@@ -81,12 +82,12 @@ h2 { font-size: 19px; line-height: 1.25; font-weight: 700; margin: 28px 0 10px; 
 .pour { display: flex; flex-direction: column; align-items: center; min-width: 0; padding: 6px 0 9px; border-radius: 18px; }
 .pour.now { background: color-mix(in srgb, var(--card) 72%, transparent); box-shadow: var(--lift); }
 .pour .gl { position: relative; width: 66px; } .pour .glass { display: block; width: 100%; }
-.pour .add { position: absolute; left: 50%; top: 52%; transform: translate(-50%, -50%); width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; color: var(--ink-2); }
-.pour .add .i { width: 19px; height: 19px; stroke-width: 2.4; } .pour.now .add { background: var(--act); color: var(--on-act); }
-.pour b { font-size: 20px; line-height: 1.15; margin-top: 3px; } .pour .of { font: 500 13px/1.25 var(--sans); color: var(--ink-2); } .pour .nm { font: 600 13px/1.3 var(--sans); margin-top: 3px; white-space: nowrap; }
+.pour .add { position: absolute; left: 50%; top: 63%; transform: translate(-50%, -50%); width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: color-mix(in srgb, var(--act) 13%, transparent); color: var(--act); }
+.pour .add .i { width: 18px; height: 18px; stroke-width: 2.6; }
+.pour .nm { font: 700 14.5px/1.3 var(--round); margin-top: 5px; white-space: nowrap; } .pour .of { padding: 0 5px; font: 500 13px/1.35 var(--sans); color: var(--ink-2); text-align: center; font-variant-numeric: tabular-nums; } .pour b { font-weight: 700; color: var(--ink); } .pour .none b { font: inherit; color: inherit; }
 .protein { display: flex; align-items: center; gap: 8px; margin-top: 14px; font-size: 15px; font-weight: 600; } .protein .i { color: var(--leaf); }
 .protein .bar { flex: 1; height: 8px; border-radius: 4px; background: color-mix(in srgb, var(--leaf) 20%, transparent); overflow: hidden; }
-.protein .bar i { display: block; height: 100%; border-radius: 4px; background: var(--leaf); transform-origin: left; }
+.protein .bar i { display: block; height: 100%; border-radius: 4px; background: var(--leaf); }
 .protein .val { color: var(--ink-2); font-weight: 500; } .protein .val b { color: var(--ink); font-size: 17px; }
 .offers .hero .jar { height: clamp(190px, calc((100dvh - var(--safe-t) - var(--safe-b)) * 0.35), 340px); } .offers .protein { margin-top: 10px; }
 .offer { display: flex; align-items: center; margin-top: 14px; border-radius: 22px; background: var(--card); box-shadow: var(--lift); }

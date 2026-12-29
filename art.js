@@ -71,7 +71,7 @@ function jar() {
   let now = null, stop = () => {};
   const put = (f, n, m, tilt) => {
     const y = levelY(f); now = [f, n, m]; drink.setAttribute('transform', tilt ? `rotate(${tilt.toFixed(2)} 160 ${y.toFixed(1)})` : '');
-    leaves.forEach(([x, z, from, leaf]) => { const k = 0.3 + 0.75 * Math.max(0, Math.min(1, (m - from) * 3)); leaf.setAttribute('transform', `translate(${x} ${z}) scale(${k.toFixed(3)}) translate(${-x} ${-z})`); });
+    leaves.forEach(([x, z, from, leaf]) => { const k = 0.5 + 0.55 * Math.max(0, Math.min(1, (m - from) * 3)); leaf.setAttribute('transform', `translate(${x} ${z}) scale(${k.toFixed(3)}) translate(${-x} ${-z})`); });
     liquid.setAttribute('y', y); surface.setAttribute('cy', y); surface.setAttribute('rx', f > 0 ? half(Math.min(y, 311)) - 3 : 0);
     wetR.setAttribute('y', y); dryR.setAttribute('height', Math.max(0, y + 10)); glow.setAttribute('opacity', (0.15 + 0.85 * Math.max(0, Math.min(1, f))).toFixed(3));
     for (const g of [inWet, inDry]) g.firstChild.textContent = root.Core.fmt(Math.abs(n));

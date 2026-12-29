@@ -2,7 +2,7 @@
    Text is only ever placed as text (textContent), never as markup. */
 (function () {
 'use strict';
-const C = Core, A = Art, VERSION = '1.3', KEY = 'carafe.v1';
+const C = Core, A = Art, VERSION = '1.4', KEY = 'carafe.v1';
 const $ = s => document.querySelector(s), view = $('#view'), tabs = $('#tabs');
 function h(tag, at, ...kids) {
   const el = document.createElement(tag);
@@ -79,7 +79,8 @@ const route = () => location.hash.replace(/^#\/?/, '').split('/').map(x => { try
 const okDay = d => C.isDay(d) && d <= today() ? d : today(), okSlot = s => C.SLOTS.includes(s) ? s : C.slotNow(now());
 const dayPath = d => d === today() ? '' : 'day/' + d;
 function dayName(d) { const t = today(); return d === t ? 'Today' : d === C.addDays(t, -1) ? 'Yesterday' : C.parseDay(d).toLocaleDateString('en-US', { weekday: 'long' }); }
-const dateText = d => C.parseDay(d).toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
+const dateText = (d, long) => C.parseDay(d).toLocaleDateString('en-US', { weekday: long ? 'long' : undefined, month: 'long', day: 'numeric' });
+const shortDay = d => d >= C.addDays(today(), -1) ? dayName(d) : C.parseDay(d).toLocaleDateString('en-US', { weekday: 'short' });
 function back(to, label) { return h('a', { cls: 'back', href: '#/' + to, 'aria-label': 'Back' }, A.icon('back'), h('span', {}, label)); }
 function head(to, label, title, sub) { return h('header', { cls: 'head' }, back(to, label), h('h1', {}, title), sub && h('p', { cls: 'sub' }, sub)); }
 
@@ -120,15 +121,15 @@ function Today(d) {
   const was = levels && levels.day === d ? levels : null, poured = was && C.SLOTS.some(s => was[s] !== t.meals[s].k), comes = poured && cup && cup.d === d && was[cup.s] !== t.meals[cup.s].k ? cup : null, hold = comes ? 240 : 0; cup = comes;
   main.set(t.left / set.kcal, t.left, t.left < 0 ? 'kcal over today' : isT ? 'kcal left today' : 'kcal left that day', main.day !== d, Math.min(1, t.protein / set.protein), hold); main.day = d;
   const live = levels = { day: d, protein: was ? was.protein : t.protein }; for (const s of C.SLOTS) live[s] = was ? was[s] : t.meals[s].k;
-  const arrow = (to, ic, label, off) => off ? h('span', { cls: 'arrow off' }) : h('a', { cls: 'arrow', href: '#/' + dayPath(to), 'aria-label': label }, A.icon(ic));
-  const fill = h('i'), grams = h('b'), protein = p => { live.protein = p; fill.style.transform = 'scaleX(' + Math.min(1, p / set.protein) + ')'; grams.textContent = String(Math.round(p)); }, p0 = live.protein; protein(p0);
+  const go = to => h('a', { href: '#/' + dayPath(to) }, shortDay(to)); // the days are named: an arrow here reads as "back"
+  const fill = h('i'), grams = h('b'), protein = p => { live.protein = p; fill.style.clipPath = 'inset(0 ' + (1 - Math.min(1, p / set.protein)) * 100 + '% 0 0 round 4px)'; grams.textContent = String(Math.round(p)); }, p0 = live.protein; protein(p0);
   if (p0 !== t.protein) A.flow(k => protein(k === 1 ? t.protein : p0 + (t.protein - p0) * k), hold, 0);
   const glassOf = (s, m) => { const from = live[s], b = h('b', {}, C.fmt(from)), g = A.glass(comes && comes.s === s ? comes.u : from, m.share); if (comes && comes.s === s) comes.g = g;
     if (from !== m.k) g.pour(m.k, { wait: hold, each: p => { live[s] = p === 1 ? m.k : from + (m.k - from) * p; b.textContent = C.fmt(Math.round(live[s])); } }); return [g, b]; };
-  const guide = h('p', { cls: 'guide' }, C.guide(t, set, now(), isT)); if (poured && !A.still()) guide.animate([{ opacity: 0 }, { opacity: 0, offset: 0.6 }, { opacity: 1 }], hold + 950); // the sentence comes last
+  const guide = h('p', { cls: 'guide' }, C.guide(t, set, now(), isT).replace(/(\d) is/, '$1\u00a0is')); if (poured && !A.still()) guide.animate([{ opacity: 0 }, { opacity: 0, offset: 0.6 }, { opacity: 1 }], hold + 950); // the sentence comes last
   const wait = C.SLOTS.filter(s => t.meals[s].photo), offer = isT && Offer(d, t);
   return h('section', { cls: 'today' + (offer ? ' offers' : '') },
-    h('header', { cls: 'dayhead' }, arrow(C.addDays(d, -1), 'back', 'The day before'), h('h1', {}, dayName(d), h('small', {}, dateText(d))), arrow(C.addDays(d, 1), 'next', 'The day after', isT)),
+    h('header', { cls: 'dayhead' }, h('h1', {}, isT ? 'Calorie Jar' : dayName(d), h('small', {}, dateText(d, isT || d === C.addDays(today(), -1)))), h('nav', { cls: 'days', 'aria-label': 'Other days' }, go(C.addDays(d, -1)), !isT && go(C.addDays(d, 1)))),
     h('div', { cls: 'hero' }, main.el, h('p', { cls: 'vh' }, C.fmt(Math.abs(t.left)) + (t.left < 0 ? ' calories over' : ' calories left') + ' of ' + C.fmt(set.kcal))),
     guide,
     !keeps() && btn('waiting', null, () => { state.look = false; state.set = null; render(); }, A.icon('info'), 'Only looking around: nothing is kept'),
@@ -136,7 +137,7 @@ function Today(d) {
     h('div', { cls: 'glasses' }, C.SLOTS.map(s => {
       const m = t.meals[s], [g, b] = glassOf(s, m);
       return h('a', { cls: 'pour' + (isT && s === sl ? ' now' : ''), href: '#/meal/' + d + '/' + s, 'aria-label': C.NAMES[s] + ': ' + m.k + ' of about ' + m.share + '. Add food.' },
-        h('span', { cls: 'gl' }, g, !m.has && h('span', { cls: 'add' }, A.icon('plus'))), b, h('span', { cls: 'of' }, 'of ' + C.fmt(m.share)), h('span', { cls: 'nm' }, C.NAMES[s]));
+        h('span', { cls: 'gl' }, g, !m.has && h('span', { cls: 'add' }, A.icon('plus'))), h('span', { cls: 'nm' }, C.NAMES[s]), h('span', { cls: 'of' + (m.has ? '' : ' none') }, b, ' of\u00a0' + C.fmt(m.share)));
     })),
     h('div', { cls: 'protein' }, A.icon('leaf'), h('span', {}, 'Protein'), h('span', { cls: 'bar' }, fill), h('span', { cls: 'val' }, grams, ' of ' + set.protein + ' g')),
     offer);
