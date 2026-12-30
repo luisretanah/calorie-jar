@@ -195,6 +195,22 @@ test('a hostile copy cannot lock a screen or spoil the next copy', () => {
   for (const x of l) { assert.match(x.i, /^[a-z0-9-]{1,40}$/); assert.equal(x.f, undefined); assert.equal(x.r, undefined); }
   for (const n of [C.MARK, 'x\n' + C.MARK]) { const st = { set, days: { '2026-12-28': { b: [{ ...e(5), i: 'a1', n }] } }, mem: {}, miss: {} }; assert.equal(C.importText(C.exportText(st, '0', '9', 'x', true)).days['2026-12-28'].b.length, 1); }
 });
+test('one more and one less count in whole things, a weight moves by ten', () => {
+  const b = book(), said = t => { const r = C.read(b, t)[0]; return C.entry(r.food, r.g, r.c, r.u, 1); }, say = e => e && C.describe(e), up = e => C.more(e, 1, b, R), down = e => C.more(e, -1, b, R);
+  const cup = said('a cappuccino'), two = up(cup); assert.equal(say(two), '2 cups'); assert.ok(Math.abs(two.k - 2 * cup.k) <= 1); assert.equal(two.i, cup.i); assert.deepEqual(down(two), cup); assert.equal(down(cup), null);
+  assert.equal(say(up(said('three scrambled eggs'))), '4 eggs'); assert.equal(say(down(said('two scrambled eggs'))), '1 egg'); assert.equal(say(said('one scrambled egg')), 'one egg'); assert.equal(down(said('one scrambled egg')), null);
+  assert.equal(say(up(said('200 g rice'))), '210 g'); assert.equal(say(down(said('15 g butter'))), '10 g'); assert.equal(down(said('10 g butter')), null);
+  assert.equal(say(up(said('half an avocado'))), '1 avocado'); assert.equal(say(up(up(said('half an avocado')))), '1½ avocados'); assert.equal(say(up(C.rescale(cup, 1.5, b, R))), '2 cups'); assert.equal(say(up(C.rescale(cup, 0.5, b, R))), '1 cup');
+  const g = C.guessEntry('Pizza', 850, 32, 1); assert.equal(up(g).k, 1700); assert.equal(say(up(g)), '2 × a guess'); assert.equal(down(up(g)).k, 850); assert.equal(up(C.recipeEntry(R[0], 1, 1)).k, R[0].k * 2);
+  assert.equal(say(up({ ...cup, u: 'double cheeseburger' })), '2 double cheeseburgers'); assert.equal(up({ ...cup, u: '100 calorie package' }).c, 2); // the number belongs to the name
+  for (const u of ['200 g', '2 eggs']) { const m = up({ i: 'x', n: 'From a copy', k: 100, p: 5, c: 1, t: 1, u }); assert.equal(m.k, 200); assert.ok(C.cleanEntry(m)); } // no weight came with it
+  for (const f of b.byId.values()) for (const u of f.u) { const e = C.entry(f, u[1], 1, u[0], 1), m = up(e); assert.ok(m && m.k >= e.k && C.cleanEntry(m), f.n + ' ' + u[0]); assert.ok(!/NaN|undefined|null/.test(say(m)), say(m)); assert.ok(Math.abs((down(m) || e).k - e.k) <= 1 || /^half/.test(u[0]), f.n + ' ' + u[0]); }
+});
+test('two coffees on one day do not make a second tile, and what is written down is not offered again', () => {
+  const b = book(), cup = c => { const r = C.read(b, 'a cappuccino')[0]; return C.entry(r.food, r.g, c, r.u, 1); }, days = { '2026-03-01': { b: [cup(1)] }, '2026-03-02': { b: [cup(2)] }, '2026-03-03': { b: [cup(1)] } };
+  const offer = C.again(days, 'b', '2026-03-04', 6); assert.equal(offer.length, 1); assert.equal(offer[0].c, 1);
+  assert.equal(C.again({ ...days, '2026-03-04': { b: [cup(3)] } }, 'b', '2026-03-04', 6).length, 0);
+});
 test('a release reaches the phone: the version is the fingerprint of the files', () => {
   assert.equal(fs.readFileSync(path.join(__dirname, '../sw.js'), 'utf8').match(/VERSION = '([^']+)'/)[1], require('../tools/stamp.js').version(), 'run: node tools/stamp.js');
 });

@@ -1,7 +1,7 @@
 // Offline: every version is stored whole and served from the phone, so the app
 // opens at once in a cellar or a supermarket. A new version is fetched in the
 // background and is there the next time the app is opened.
-const VERSION = 'calorie-jar-24c94ded86';
+const VERSION = 'calorie-jar-596cb1963c';
 const FILES = ['./', 'index.html', 'app.css', 'core.js', 'art.js', 'app.js', 'foods.json', 'more.json', 'shop.json', 'recipes.json', 'manifest.webmanifest',
   'icons/apple-touch-icon.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())); });

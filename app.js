@@ -2,7 +2,7 @@
    Text is only ever placed as text (textContent), never as markup. */
 (function () {
 'use strict';
-const C = Core, A = Art, VERSION = '1.4', KEY = 'carafe.v1';
+const C = Core, A = Art, VERSION = '1.5', KEY = 'carafe.v1';
 const $ = s => document.querySelector(s), view = $('#view'), tabs = $('#tabs');
 function h(tag, at, ...kids) {
   const el = document.createElement(tag);
@@ -69,7 +69,7 @@ let toastT = 0;
 function toast(msg, undo) {
   if (!saved) { msg = 'This phone could not save that. Please free some space and try again.'; undo = null; } // no good news may cover this up
   const el = $('#toast'); clearTimeout(toastT);
-  el.replaceChildren(h('span', {}, msg), undo ? btn('undo', null, () => { el.classList.remove('on'); undo(); }, 'Undo') : '');
+  el.replaceChildren(h('span', {}, msg), undo ? btn('undo', null, () => { el.classList.remove('on'); const f = undo; undo = null; if (f) f(); }, 'Undo') : '');
   el.classList.add('on'); toastT = setTimeout(() => el.classList.remove('on'), undo ? 6000 : 4000);
 }
 
@@ -194,10 +194,10 @@ function Meal(d, s) {
     if (!r.food) return h('li', { cls: 'row lost' }, h('p', {}, 'Not in the list: ', h('b', {}, r.phrase)), h('div', { cls: 'pair' }, h('a', { cls: 'chip', href: '#/guess/' + d + '/' + s + '/' + encodeURIComponent(r.phrase) }, 'Guess it'), h('a', { cls: 'chip', href: '#/packet/' + d + '/' + s + '/' + encodeURIComponent(r.phrase) }, 'Copy it from the packet')));
     const f = r.food, others = open ? C.search(book, r.phrase, 7).filter(x => x.id !== f.id && !x.id.startsWith('off-')).slice(0, 5) : [], shop = open ? C.shopSearch(book, r.phrase, 5).filter(x => x.id !== f.id && !(x.n === f.n && Math.abs(x.k - f.k) < 15)).slice(0, 3) : [];
     const pick = o => btn('chip', null, () => { openRow = 'none'; const l = C.line(book, o, {}, r.phrase); edits[r.key] = { id: o.id, g: l.g, c: l.c, u: l.u }; draw(); }, o.n, C.far(o) && o.id.startsWith('off-') && h('small', {}, String(o.k)));
-    const down = r.c > 1 ? Math.ceil(r.c - 1) : r.c === 1 ? 0.5 : 0.5, up = r.c < 1 ? 1 : r.c + 0.5, free = /^\d/.test(r.u);
+    const move = by => { const x = C.step(r, by); if (x) edit(r, x); else if (r.c === 1 && !/\d/.test(r.u)) edit(r, { c: 0.5 }); };
     return h('li', { cls: 'row' }, h('div', { cls: 'line' },
-      btn('what', f.n + ', change it', () => { openRow = openRow === r.key ? 'none' : r.key; draw(); }, h('b', {}, f.n), h('span', {}, C.describe(r), h('i', {}, 'change'))),
-      Stepper(() => edit(r, free ? { g: Math.max(10, r.g - 10), u: Math.max(10, r.g - 10) + r.u.replace(/^[\d,]+/, '') } : { c: down }), () => edit(r, free ? { g: r.g + 10, u: (r.g + 10) + r.u.replace(/^[\d,]+/, '') } : { c: up }), f.n), h('span', { cls: 'k' }, C.fmt(C.kcalOf(f, r.g, r.c)))),
+      btn('what', f.n + ', ' + C.describe(r) + ', change it', () => { openRow = openRow === r.key ? 'none' : r.key; draw(); }, h('b', {}, f.n), h('span', {}, C.describe(r))),
+      h('span', { cls: 'k' }, C.fmt(C.kcalOf(f, r.g, r.c))), Stepper(() => move(-1), () => move(1), f.n)),
       r.lost && h('p', { cls: 'soft small' }, 'I did not know “' + r.lost + '”, so it is not counted.'),
       open && h('div', { cls: 'more' }, f.u.length > 1 && h('div', { cls: 'chips' }, f.u.map(u => btn('chip' + (u[0] === r.u ? ' on' : ''), null, () => edit(r, { g: u[1], u: u[0], c: r.u === u[0] ? r.c : 1 }), u[0], !/^\d/.test(u[0]) && h('small', {}, u[1] + ' g')))),
         others.length > 0 && h('p', { cls: 'soft small' }, 'Or did you mean'), others.length > 0 && h('div', { cls: 'chips' }, others.slice(0, shop.length ? 2 : 5).map(pick)),
@@ -217,10 +217,20 @@ function Meal(d, s) {
     if (msg) setList(d, s, list.filter(e => !e.ph));
     edits = {}; openRow = null; rebook(); addEntries(d, s, add, msg, msg ? ph : null); if (left.length) render(true); else go(dayPath(d));
   }
+  function Had(e) { // tap the name for halves and other sizes, the two signs for one more or one less
+    return h('li', { cls: 'row had' }, h('a', { cls: 'line', href: '#/entry/' + d + '/' + s + '/' + encodeURIComponent(e.i) }, h('span', { cls: 'what' }, h('b', {}, e.n), h('span', {}, C.describe(e))), h('span', { cls: 'k' }, C.fmt(e.k))), Stepper(ev => count(e, -1, ev), ev => count(e, 1, ev), e.n + ', now ' + (C.describe(e) || C.fmt(e.k) + ' calories')));
+  }
+  function count(e, by, ev) {
+    if (performance.now() - gone < 450) { gone = performance.now(); return; } // the row under the finger has just changed
+    const x = C.more(e, by, book, RECIPES), at = list.indexOf(e), held = document.activeElement === ev.currentTarget; if (x && tooBig(x)) return;
+    setList(d, s, x ? list.map(y => y === e ? x : y) : list.filter(y => y !== e)); save(); render(true);
+    if (!x) { gone = performance.now(); toast('Taken out: ' + e.n, () => { const l = listOf(d, s); setList(d, s, [...l.slice(0, at), e, ...l.slice(at)]); save(); render(true); }); }
+    else if (held) { const b = view.querySelectorAll('.have .row')[at]; if (b) b.querySelectorAll('.step button')[by > 0 ? 1 : 0].focus({ preventScroll: true }); }
+  }
   const usual = C.again(state.days, s, d, 6), most = C.usualMeal(state.days, s, d), last = most || C.lastMeal(state.days, s, d), quick = [...usual, ...STARTERS[s].map(i => C.food(book, i)).filter(f => f && ![...list, ...usual].some(e => e.f === f.id)).map(f => { const l = C.line(book, f, {}, ''); return C.entry(f, l.g, l.c, l.u, 0); })];
   const addOne = e => { const c = C.copyEntry(e, now()); state.mem = C.learn(state.mem, '', c); rebook(); addEntries(d, s, [c]); render(true); };
   rest.append(
-    list.length > 0 ? h('div', { cls: 'have' }, h('h2', {}, 'Written down'), h('ul', { cls: 'rows' }, list.map(e => e.ph ? Photo(d, s, e) : h('li', { cls: 'row' }, h('a', { cls: 'line', href: '#/entry/' + d + '/' + s + '/' + encodeURIComponent(e.i) }, h('span', { cls: 'what' }, h('b', {}, e.n), h('span', {}, C.describe(e), h('i', {}, 'change'))), h('span', { cls: 'k' }, C.fmt(e.k))))))) : '',
+    list.length > 0 ? h('div', { cls: 'have' }, h('h2', {}, 'Written down'), h('ul', { cls: 'rows' }, list.map(e => e.ph ? Photo(d, s, e) : Had(e)))) : '',
     last && !list.some(e => !e.ph) ? btn('same', null, once(() => { addEntries(d, s, last.list.map(e => C.copyEntry(e, now()))); go(dayPath(d)); }), h('span', {}, h('b', {}, most ? 'Your usual ' + C.NAMES[s].toLowerCase() : 'The same as ' + (last.day === C.addDays(d, -1) ? 'the day before' : 'last ' + C.parseDay(last.day).toLocaleDateString('en-US', { weekday: 'long' }))), h('span', {}, last.list.map(e => e.n).join(', '))), h('span', { cls: 'k' }, C.fmt(last.list.reduce((a, e) => a + e.k, 0)))) : '',
     h('h2', {}, usual.length > 2 ? 'Your usual' : 'Quick picks'),
     h('ul', { cls: 'quick' }, quick.slice(0, 6).map(e => h('li', {}, btn('q', 'Add ' + e.n + ', ' + C.describe(e), once(() => addOne(e)), h('span', {}, h('b', {}, e.n), h('span', {}, C.describe(e) + ', ', h('strong', {}, C.fmt(e.k)))), A.icon('plus'))))),
@@ -232,8 +242,8 @@ function Meal(d, s) {
 }
 /* A double tap acts once, also when the first tap has already put another button under the finger.
    Two quick taps in two different places are two wishes, and both count. */
-let lastTap = [-1000, 0, 0];
-function twice(ev) { const t = performance.now(), x = (ev && ev.clientX) || 0, y = (ev && ev.clientY) || 0, [a, b, c] = lastTap; if (t - a < 450 && Math.hypot(x - b, y - c) < 32) return true; lastTap = [t, x, y]; return false; }
+let lastTap = [-1000, 0, 0], gone = -1000;
+function twice(ev) { const t = performance.now(), x = (ev && ev.clientX) || 0, y = (ev && ev.clientY) || 0, [a, b, c] = lastTap; if (t - gone < 450) { gone = t; return true; } if (t - a < 450 && Math.hypot(x - b, y - c) < 32) return true; lastTap = [t, x, y]; return false; }
 const once = fn => (...a) => { const ev = a.find(x => x instanceof Event); if (!twice(ev)) fn(...a); };
 function Stepper(minus, plus, what) { return h('span', { cls: 'step' }, btn('', 'Less ' + what, minus, A.icon('minus')), btn('', 'More ' + what, plus, A.icon('plus'))); }
 
@@ -256,7 +266,7 @@ async function takePhoto(inp, d, s) {
 }
 
 /* ---------- a rough guess, a packet, one entry ---------- */
-const tooBig = e => { if (C.cleanEntry(e)) return false; toast('That is a very large amount. Please check the number.'); return true; }; // what would not survive a restart is refused now, not lost later
+const tooBig = e => { const x = C.cleanEntry(e); if (x && x.c === e.c && x.g === e.g) return false; toast('That is a very large amount. Please check the number.'); return true; }; // what would not survive a restart is refused now, not lost later
 const doneWith = (d, s, name) => { const dk = d + s; if (name && state.draft[dk]) { const left = state.draft[dk].split(/[,\n]/).map(x => x.trim()).filter(x => x && C.keyOf(x) !== C.keyOf(name)); if (left.length) state.draft[dk] = left.join(', '); else delete state.draft[dk]; } const ph = listOf(d, s).filter(e => e.ph); setList(d, s, listOf(d, s).filter(e => !e.ph)); return ph; };
 function Guess(d, s, name) {
   const snack = s === 's', sizes = snack ? [['A bite', 80, .5], ['A small snack', 150, .65], ['A real snack', 250, .82], ['A big treat', 400, 1]] : [['Light', 350, .55], ['Normal', 600, .72], ['Big', 850, .87], ['Very big', 1150, 1]];

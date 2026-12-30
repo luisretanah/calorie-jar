@@ -249,7 +249,7 @@ function choosePortion(book, f, said) {
   const m = /^(two|three|five|six|eight|ten)\b/.exec(f.u[i][0]);
   if (!c) c = said.plural && !m && lab[i].includes(n) ? 2 : 1;
   // "scrambled eggs: two eggs" said with a number
-  if (m && said.c) { const one = f.u[i][1] / NUM[m[1]]; return { g: one * said.c, c: 1, u: (said.c === 1 ? 'one' : fmt2(said.c)) + f.u[i][0].slice(m[1].length) }; }
+  if (m && said.c) { const one = f.u[i][1] / NUM[m[1]]; return { g: one * said.c, c: 1, u: said.c === 1 ? 'one ' + single(f.u[i][0].slice(m[1].length + 1)) : fmt2(said.c) + f.u[i][0].slice(m[1].length) }; }
   return { g: f.u[i][1], c, u: f.u[i][0] };
 }
 const fmt2 = c => { const w = Math.floor(c), r = Math.round((c - w) * 100) / 100, s = r === 0.5 ? '½' : r === 0.25 ? '¼' : r === 0.75 ? '¾' : r ? String(r).slice(1) : ''; return (w || !s ? String(w) : '') + s; };
@@ -360,11 +360,25 @@ function rescale(e, c, book, recipes) {
   if (r) return { ...e, c, k: Math.round(r.k * c), p: Math.round(r.p * c) };
   return { ...e, c, k: Math.round(e.k / e.c * c), p: Math.round(e.p / e.c * c) };
 }
-const describe = e => e.u && e.u.startsWith('half ') && e.c === 1 ? e.u : e.e ? 'a guess' : e.r ? (e.c === 1 ? 'one portion' : fmt2(e.c) + ' portions') : !e.u ? '' : /^(\d|half |one |two |three |five |six |eight |ten )/.test(e.u) || e.u === 'g' ? (e.c === 1 ? e.u : fmt2(e.c) + ' × ' + e.u) : fmt2(e.c) + ' ' + (e.c > 1 ? many(e.u) : e.u);
+const describe = e => /^half( |$)/.test(e.u || '') ? (e.c === 1 ? e.u : fmt2(e.c / 2) + (e.c > 2 && e.u[4] ? many(e.u.slice(4)) : e.u.slice(4))) : e.e ? (e.c === 1 ? 'a guess' : fmt2(e.c) + ' × a guess') : e.r ? (e.c === 1 ? 'one portion' : fmt2(e.c) + ' portions') : !e.u ? (e.c === 1 ? '' : '× ' + fmt2(e.c)) : /^(\d|half |one |two |three |five |six |eight |ten )/.test(e.u) || e.u === 'g' ? (e.c === 1 ? e.u : fmt2(e.c) + ' × ' + e.u) : fmt2(e.c) + ' ' + (e.c > 1 ? many(e.u) : e.u);
 function many(u) {
   const [a, ...rest] = u.split(/(?= of |, )/); // "cube of cheese" becomes "cubes of cheese"
   const m = /(s|x|sh|ch)$/.test(a) ? (/(ss|x|sh|ch)$/.test(a) ? a + 'es' : a) : /f$/.test(a) && a.endsWith('half') ? a.slice(0, -1) + 'ves' : /[^aeiou]y$/.test(a) ? a.slice(0, -1) + 'ies' : /(tomato|potato)$/.test(a) ? a + 'es' : a + 's';
   return m + rest.join('');
+}
+
+const single = u => { const [a, ...rest] = u.split(/(?= of |, )/); return a.replace(/(tomato|potato)es$/, '$1').replace(/([^s])s$/, '$1') + rest.join(''); };
+/* One more or one less of the same: 1 cup, 2 cups; "two eggs" become 3 eggs; a weight moves by 10. Nothing (null) when none would be left. */
+function step(e, by) {
+  const to = n => by > 0 ? Math.floor(n) + 1 : Math.ceil(n) - 1, u = e.u || '', w = e.g > 0 && e.c === 1 && /^[\d,.]+ (g|ml)$/.exec(u), m = e.g > 0 && e.c === 1 && !/^double |^\d+ calorie /.test(u) && /^(\d+[¼½¾]?|[a-z]+) (.+)$/.exec(u);
+  if (w) { const g = by > 0 ? e.g + 10 : e.g > 10 ? Math.max(10, e.g - 10) : 0; return g ? { g, c: 1, u: fmt(g) + ' ' + w[1] } : null; }
+  const had = m && (/^\d/.test(m[1]) ? parseInt(m[1], 10) + ({ '¼': 0.25, '½': 0.5, '¾': 0.75 }[m[1].slice(-1)] || 0) : NUM[m[1]]);
+  if (had >= 1) { const n = to(had); return n < 1 ? null : { g: Math.round(e.g / had * n * 10) / 10, c: 1, u: n === 1 ? '1 ' + single(m[2]) : n + ' ' + (had === 1 ? many(m[2]) : m[2]) }; }
+  const c = to(e.c); return c < 1 ? null : { g: e.g, c, u: e.u };
+}
+function more(e, by, book, recipes) { // the same for an entry, with its calories
+  const x = step(e, by); if (!x) return null; if (x.c !== e.c) return rescale(e, x.c, book, recipes);
+  const f = food(book, e.f); return { ...e, ...x, k: f ? kcalOf(f, x.g, 1) : Math.round(e.k / e.g * x.g), p: f ? protOf(f, x.g, 1) : Math.round(e.p / e.g * x.g) };
 }
 
 /* ---------- learning, without any AI ---------- */
@@ -378,13 +392,14 @@ function learn(mem, phrase, e, corrected) {
   return m;
 }
 const sameKey = e => e.f ? 'f' + e.f + '|' + e.u + '|' + e.c : e.r ? 'r' + e.r + '|' + e.c : 'n' + keyOf(e.n) + '|' + e.k;
-function again(days, slot, day, n) { // what is usually eaten at this meal, newest and most often first
-  const score = new Map(), have = new Set((((days[day] || {})[slot]) || []).map(sameKey));
+const what = e => e.f ? 'f' + e.f : e.r ? 'r' + e.r : 'n' + keyOf(e.n) + '|' + Math.round(e.k / (e.c || 1)); // the thing itself, whatever the amount
+function again(days, slot, day, n) { // what is usually eaten at this meal, newest and most often first: each thing once, in its most usual amount
+  const score = new Map(), have = new Set((((days[day] || {})[slot]) || []).map(what));
   for (let i = 0; i < 60; i++) {
     const list = (days[addDays(day, -i)] || {})[slot]; if (!list) continue;
-    for (const e of list) { if (!real(e)) continue; const k = sameKey(e), s = score.get(k) || { v: 0, e }; s.v += Math.pow(0.5, i / 14); score.set(k, s); }
+    for (const e of list) { if (!real(e) || have.has(what(e))) continue; const k = what(e), s = score.get(k) || { v: 0, ways: new Map() }, w = s.ways.get(sameKey(e)) || { v: 0, e }, add = Math.pow(0.5, i / 14); s.v += add; w.v += add; s.ways.set(sameKey(e), w); score.set(k, s); }
   }
-  return [...score.entries()].filter(([k]) => !have.has(k)).sort((a, b) => b[1].v - a[1].v).slice(0, n).map(x => x[1].e);
+  return [...score.values()].sort((a, b) => b.v - a.v).slice(0, n).map(x => [...x.ways.values()].sort((a, b) => b.v - a.v)[0].e);
 }
 function lastMeal(days, slot, day) { // the whole meal from last time, if it was more than one thing
   for (let i = 1; i < 15; i++) {
@@ -586,6 +601,6 @@ function merge(state, file) { // bringing a copy back never removes anything tha
   return { ...state, set: state.set || file.set, days, mem, miss: { ...file.miss, ...(state.miss || {}) } };
 }
 
-const Core = { SLOTS, NAMES, LIMITS, today, addDays, monday, parseDay, isDay, slotNow, suggestShares, setShare, makeSettings, dayTotals, guide, fmt, fmt2, listWords, keyOf, makeBook, addMore, makeShop, shopSearch, far, food, search, read, line, choosePortion, entry, recipeEntry, guessEntry, guessProtein, rescale, describe, many, learn, again, lastMeal, copyEntry, week, exportText, importText, merge, cleanSettings, cleanDays, cleanMem, cleanFood, cleanEntry, cleanPlan, kin, tastes, rate, why, suits, ideas, nextMeal, makeDay, planEntry, shopping, usualMeal, likes, kcalOf, protOf, uid, MARK };
+const Core = { SLOTS, NAMES, LIMITS, today, addDays, monday, parseDay, isDay, slotNow, suggestShares, setShare, makeSettings, dayTotals, guide, fmt, fmt2, listWords, keyOf, makeBook, addMore, makeShop, shopSearch, far, food, search, read, line, choosePortion, entry, recipeEntry, guessEntry, guessProtein, rescale, step, more, describe, many, learn, again, lastMeal, copyEntry, week, exportText, importText, merge, cleanSettings, cleanDays, cleanMem, cleanFood, cleanEntry, cleanPlan, kin, tastes, rate, why, suits, ideas, nextMeal, makeDay, planEntry, shopping, usualMeal, likes, kcalOf, protOf, uid, MARK };
 if (typeof module !== 'undefined' && module.exports) module.exports = Core; else root.Core = Core;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

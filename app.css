@@ -34,7 +34,7 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-even
   linear-gradient(112deg, transparent 0 14%, color-mix(in srgb, var(--sun) 80%, transparent) 14.4% 33%, transparent 33.4% 38%, color-mix(in srgb, var(--sun) 62%, transparent) 38.4% 57%, transparent 57.4%),
   linear-gradient(180deg, transparent 55%, var(--shade)); -webkit-mask: linear-gradient(180deg, #000, rgba(0, 0, 0, 0.35)); mask: linear-gradient(180deg, #000, rgba(0, 0, 0, 0.35)); }
 button, input, textarea { font: inherit; color: inherit; }
-button { background: none; border: 0; padding: 0; cursor: pointer; text-align: inherit; }
+button { background: none; border: 0; padding: 0; cursor: pointer; text-align: inherit; touch-action: manipulation; }
 a { color: inherit; text-decoration: none; }
 h1, h2, p, ul, ol { margin: 0; padding: 0; } ul, ol { list-style: none; }
 h1, h2, b, strong, .pour, .huge { font-family: var(--round); }
@@ -117,6 +117,7 @@ textarea { resize: none; line-height: 1.4; display: block; }
 .chip { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 8px 15px; border-radius: 22px; background: var(--sunk); font-size: 16px; font-weight: 600; } .chip small { color: var(--ink-2); font-weight: 500; font-size: 13px; }
 .chip.on { background: var(--act); color: var(--on-act); } .chip.on small { color: inherit; opacity: 0.9; }
 .step { display: inline-flex; border-radius: 22px; background: var(--sunk); flex: none; } .step button { width: 44px; height: 44px; display: grid; place-items: center; } .step .i { width: 19px; height: 19px; stroke-width: 2.3; }
+.had { display: flex; align-items: center; gap: 10px; } .had .line { flex: 1; min-width: 0; } .row .step { background: none; color: var(--ink-3); margin-right: -13px; } .row .step .i { stroke-width: 1.9; } .row .step button:active .i { transform: scale(1.3); }
 .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: var(--sunk); border-radius: 24px; padding: 3px; margin: 10px 0 16px; }
 .seg a, .seg button { min-height: 44px; display: grid; place-items: center; border-radius: 21px; font-size: 14.5px; font-weight: 600; color: var(--ink-2); text-align: center; } .seg .on { background: var(--pick); color: var(--ink); box-shadow: 0 1px 3px var(--shadow); }
 #toast { position: fixed; z-index: 20; left: 50%; bottom: calc(var(--safe-b) + var(--bar) + 12px); transform: translate(-50%, 20px); width: max-content; max-width: min(440px, calc(100vw - 32px)); display: flex; align-items: center; gap: 14px; padding: 12px 18px; border-radius: 18px; background: var(--ink); color: var(--base); font-size: 16px; font-weight: 500; opacity: 0; visibility: hidden; transition: opacity 0.2s, transform 0.25s, visibility 0s 0.25s; }
@@ -126,7 +127,7 @@ textarea { resize: none; line-height: 1.4; display: block; }
 .say { margin-top: 18px; } .say label { display: block; font: 700 19px/1.25 var(--round); margin-bottom: 8px; }
 .hint { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 14px; color: var(--ink-2); } .hint .i { width: 18px; height: 18px; }
 .rows { margin-top: 12px; } .row { border-bottom: 1px solid var(--rule); padding: 9px 0; } .row:last-child { border-bottom: 0; }
-.line { display: flex; align-items: center; gap: 10px; min-height: 46px; } .line .what { flex: 1; min-width: 0; } .line .what b, .q b, .same b { display: block; font-size: 17px; line-height: 1.25; font-weight: 600; overflow-wrap: anywhere; } .line .what span { font-size: 14.5px; color: var(--ink-2); } .line .what i { font-style: normal; margin-left: 7px; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line); }
+.line { display: flex; align-items: center; gap: 10px; min-height: 46px; } .line .what { flex: 1; min-width: 0; } .line .what b, .q b, .same b { display: block; font-size: 17px; line-height: 1.25; font-weight: 600; overflow-wrap: anywhere; } .line .what span { font-size: 14.5px; color: var(--ink-2); } .line .what > span { text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 4px; }
 .k { font: 700 18px/1 var(--round); min-width: 42px; text-align: right; font-variant-numeric: tabular-nums; }
 .more { padding: 8px 0 6px; } .more p { margin: 12px 0 7px; } .lost p { margin-bottom: 8px; } .results .main { margin-top: 12px; position: sticky; z-index: 12; bottom: calc(var(--safe-b) + var(--bar) + 12px); }
 body:has(.results .main) #tabs::before { content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: 104px; background: linear-gradient(transparent, var(--base) 42%); pointer-events: none; } /* a long list fades out behind the button, which stays above the bar */
